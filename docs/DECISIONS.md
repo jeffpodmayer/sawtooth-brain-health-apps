@@ -1189,7 +1189,7 @@ Only administrators use the dashboard.
 
 ## ADR-048: The administrator starts each timed part, and controls sit on the test's row
 
-- **Status:** Accepted · **Date:** 2026-11-13 · Changes ADR-009 (adds a small live state) and ADR-028 (a new test prop) · Where tests hold changed by ADR-050 · Live section scores added by ADR-058 · Hold screen changed by ADR-059
+- **Status:** Accepted · **Date:** 2026-11-13 · Changes ADR-009 (adds a small live state) and ADR-028 (a new test prop) · Where tests hold changed by ADR-050 · Live section scores added by ADR-058 · Hold screen changed by ADR-059 · Rare actions in ⋯ menus (2026-12-30: End session on the visit; a skip and Discontinue on the running test. Copy link, Continue and Pause stay buttons)
 
 **Context:** At the start of roadmap 9.1, Jeff changed the design: a test should wait after each
 sample or practice until the administrator clicks Continue, so the administrator can check in with the

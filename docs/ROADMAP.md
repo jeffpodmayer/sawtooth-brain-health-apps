@@ -535,44 +535,44 @@ Steps 10.5–10.12 come from the administrators' feedback (2026-11-20, answers 2
   - Note: reverses part of ADR-048 (finished sample stays on screen); new ADR
   - Note: built as ADR-059. `BreakScreen` removed; `WaitScreen` shows before every test, at every Trail Making hold and before SWAPS's Recall; SWAPS keeps its finished practice on screen before the Test (changed back during 10.6). Renamed in prose by script; migrations, `seed.sql` and generated types keep "clinician" (they're database history and names)
 
-- [ ] **10.6 SWAPS wording**
+- [x] **10.6 SWAPS wording**
   - Check: a wrong practice answer says "That's incorrect." first; practice tells the client to click the numbers at the bottom of the screen; "Good." plays at the end of practice, before the hold; "Begin!" is "Begin." (no exclamation marks anywhere); new lines are recorded adaptations; SWAPS version 0.2.0
   - Note: physical keyboard entry was declined by the administrators (2026-12-07)
   - Note: built. New lines `pf-00` "That's incorrect." (SW1), `pr-01a` (SW3), `pd-01` "Good." in a new `practiceDone` section (SW5, was `te-01`), `te-12` "Begin." (SW4). SW1 marked approved; SW2 still pending. New clips wait for 10.10; until then the new lines, and the reworded ones whose old clips were deleted (`te-12`, `pr-02`, `de-06`, `de-13`, `de-20`), use the browser voice in development
   - Note: after Jeff's check (2026-12-30): the demo's "so I would put it here like this." became "so I would click that number on the keypad below, like this." with an arrow on that key (SW6), and SW3 became "Please click the numbers on the keypad below to fill them in." with an arrow on the keypad. The pointer becomes a hand over anything that can be pressed, in both tests
   - Note: second check (2026-12-30): each demo item is one sentence, "…goes with this symbol, so I would click the corresponding number on the keypad below, like this.", then the arrow on that key, a 1 s pause and the fill. "Stop here." became "Please stop after this one." (SW7)
 
-- [ ] **10.7 Trail Making: "Go ahead.", a pause before "Begin." and a drawn demonstration**
+- [x] **10.7 Trail Making: "Go ahead.", a pause before "Begin." and a drawn demonstration**
   - Check: each sample ends with "Go ahead."; Part A and Part B pause before "Begin."; on the samples, "go to 2" draws the line from 1 to 2 (and so on), with an arrow, and the lines clear when the client may start; reduced motion shows the lines without animation; Trail Making version 0.2.0
   - Note: built. Long arrows from circle to circle (`arrowBetween`, tested in `marks.test.ts`), then the line draws itself (`demoLine`), on both samples; demonstration lines clear when clicks turn on, so scoring and sheets are unchanged. "Go ahead." is `sa-14a`/`sb-12a` (W5); the 2 s pauses are `pa-07a`/`pb-07a`. New clips wait for 10.10
   - Note: review found an older bug, fixed here: Skip Part A after circle 5 or later was connected carried those lines onto Sample B, whose layout has no circle 5, so the test failed to draw at Continue. Each new page now starts blank before it's drawn
 
-- [ ] **10.8 Trail Making: sample error cue**
+- [x] **10.8 Trail Making: sample error cue**
   - Check: a wrong click on a sample says "You were at number X. What is the next number?" (or letter), pauses, then "Please start here and continue."; a correct click during the cue stops it; the timed parts are unchanged
   - Note: built with the administrators' wording, which matches the NACC sample script quoted in the SPEC (W7). 14 cue lines (`sae-1`…`sae-7`, `sbe-1`…`sbe-4`), a 2.5 s pause and `se-05` "Please start here and continue."; a wrong first click keeps the standard response. Each error response has a run number, so a correct click, stop or skip during the pause ends it. New clips wait for 10.10
 
-- [ ] **10.9 SWAPS recall: a Finished button and no time limit**
+- [x] **10.9 SWAPS recall: a Finished button and no time limit**
   - Check: recall says when to click Finished; Finished works once every symbol is filled; there is no 60-second cutoff in scoring or on the server; save-result is redeployed; each box selection is recorded in rawData
   - Note: needs a narrow CLAUDE.md exception (a client may finish an untimed task, never end or skip a test) and an ADR. The selection log is for the "answers shifted" report; live replays were declined
   - Note: built as ADR-060 (SW8). Finished sits right of the keypad, turns on once all 7 are answered, with an arrow on it during `rc-03a`. No limit in `score-recall.ts`; `recallFinishedMs` and `boxPresses` in rawData. save-result to be redeployed to development
 
-- [ ] **10.10 Clips for the new and reworded lines**
+- [x] **10.10 Clips for the new and reworded lines**
   - Check: every clip is present and up to date in the placeholder voice; Jeff has listened to the new ones; `npm run build` passes its clip check
   - Note: decided 2026-12-30: keep Bella (ADR-031) and make only the 26 new and reworded clips (about 1,000 characters), the day before the default-voice expiry. Saved clips keep working after it. If wording changes after 2026-12-31, choose another placeholder voice then and remake all 78. The final voice still replaces every clip at 12.3
   - Note: out-of-date clips are deleted when their wording changes, so development plays the browser voice with the new wording instead of the old recording (a changed line otherwise keeps its old clip). Listen especially to `pr-02` "Please stop after this one." (was "Stop here.", which sounded abrasive, SW7)
   - Note: the default ElevenLabs voices expired 2026-12-31 (ADR-029). The preview can't deploy between 10.6 and this step, since the build checks every clip exists
 
-- [ ] **10.11 Pause and Restart a real part**
+- [x] **10.11 Pause and Restart a real part**
   - Check: during Part A, Part B or the SWAPS Test, Pause stops the clock, audio and clicks at once and shows the wait screen; Restart starts that part again from its instructions, keeping the finished sample; the thrown-away attempt never reaches the result; not offered on samples
   - Note: needs a migration and Edge Function changes. Until this ships, a reload restarts the running test (ADR-053)
   - Note: built as ADR-062 with migration `add_pause_and_restart` (`pause_test`, `paused_at`, `restart_count`, the lock's new drop, Continue clears the pause). Each test declares `restarts`; the runner re-sends a hold the server's count has dropped below. check-link also clears `paused_at`
 
-- [ ] **10.12 Give a finished test again**
+- [x] **10.12 Give a finished test again**
   - Check: on a completed or stopped test, Give again (with a required note) lets the client redo it on the same link; only the new result shows on the client page, in the CSV and on the sheets
   - Note: reverses part of ADR-008 and ADR-040; new ADR. Keep the replaced result in a read-only table until the 12.1 legal review says whether it may be deleted
   - Note: built as ADR-063 with migration `add_give_again` (`replaced_results`, `give_test_again`, the locks' exception). Only in a closed visit, one test at a time; the reason becomes a "Given again: …" note. The replaced results aren't shown on the dashboard yet
 
-- [ ] **10.13 End without results**
+- [x] **10.13 End without results**
   - Check: close the client's tab during a test, then Discontinue: the row shows "Ending… waiting for the client's screen" with End without results; confirming saves it as not given with the reason, and the visit closes; the same after End session
   - Note: found by Jeff (2026-12-30), built as ADR-061 with migration `end_without_results` (development only until the release)
 

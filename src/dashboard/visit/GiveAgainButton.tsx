@@ -97,7 +97,7 @@ function GiveAgainButton({ sequenceTestId, testName, subtitle, onGiven }: Props)
             <div className={dialogBodyClass}>
               <p className="mt-6">
                 The visit opens again and the client takes this test again on the same link. The new result replaces
-                this one on the client page, in the CSV and on the sheets. The old result is kept, but not shown.
+                this one.
               </p>
               <label htmlFor={fieldId} className="mt-6 block font-semibold">
                 Why is it given again?

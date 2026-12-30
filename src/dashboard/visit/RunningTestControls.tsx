@@ -1,5 +1,6 @@
 // Continue, a skip, Pause and Discontinue, on the running test's row (roadmap 9.1, ADR-048 to ADR-050, ADR-055,
 // ADR-062). After a Pause, Continue reads "Restart Part A": it gives the part again from its instructions.
+// Continue and Pause, the ones used during a test, are buttons; a skip and Discontinue are in a ⋯ menu.
 // Continue shows only while the test is holding, labeled with the step it starts ("▶ Part A"). A skip (such as
 // Skip Part A) shows only where the test allows it, and asks to confirm (SkipDialog). Discontinue asks for a
 // reason first (StopDialog); the client's tab then answers the stop.
@@ -10,6 +11,7 @@ import { stopReasonLabels } from "./status-labels";
 import StopDialog from "./StopDialog";
 import { buttonClass } from "../styles";
 import { supabase } from "../supabase";
+import MoreMenu from "../ui/MoreMenu";
 
 type Props = {
   sequenceTestId: string;
@@ -143,24 +145,14 @@ function RunningTestControls({
           Pause
         </button>
       )}
-      {skip && (
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          onClick={() => setSkipOpen(true)}
-          className={buttonClass("secondary", "small")}
-        >
-          {skip.label}
-        </button>
-      )}
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        onClick={() => setStopOpen(true)}
-        className={buttonClass("dangerOutline", "small")}
-      >
-        Discontinue
-      </button>
+      <MoreMenu
+        label={`More actions for ${testName}`}
+        size="small"
+        items={[
+          ...(skip ? [{ label: skip.label, onSelect: () => setSkipOpen(true) }] : []),
+          { label: "Discontinue", danger: true, onSelect: () => setStopOpen(true) },
+        ]}
+      />
       {skip && (
         <SkipDialog
           open={skipOpen}

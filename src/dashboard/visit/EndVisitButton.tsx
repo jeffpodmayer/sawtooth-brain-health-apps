@@ -1,11 +1,11 @@
-// End session (roadmap 9.1, ADR-048, ADR-049): on an open visit's row, next to Copy link. Ends the running test
-// with a reason, marks every later test not given and closes the link, all in one save (end_sequence).
+// End session (roadmap 9.1, ADR-048, ADR-049): in the ⋯ menu on an open visit's row, next to Copy link. Ends the
+// running test with a reason, marks every later test not given and closes the link, all in one save (end_sequence).
 
 import { useState } from "react";
 import { stopReasonLabels } from "./status-labels";
 import StopDialog from "./StopDialog";
-import { buttonClass } from "../styles";
 import { supabase } from "../supabase";
+import MoreMenu from "../ui/MoreMenu";
 
 type Props = {
   sequenceId: string;
@@ -26,14 +26,10 @@ function EndVisitButton({ sequenceId, subtitle, onEnded }: Props) {
 
   return (
     <>
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
-        className={buttonClass("dangerOutline")}
-      >
-        End session
-      </button>
+      <MoreMenu
+        label="More actions for this session"
+        items={[{ label: "End session", danger: true, onSelect: () => setOpen(true) }]}
+      />
       <StopDialog
         open={open}
         title="End this session?"
