@@ -1,4 +1,4 @@
-// Turns the whole test's answer logs into its scores (SPEC: Scoring, Stopped by the clinician).
+// Turns the whole test's answer logs into its scores (SPEC: Scoring, Stopped by the administrator).
 // Pure, like scoreGrid.
 
 import { scoreGrid, type GridScore, type LoggedAnswer, type SwapsScores } from "./score-grid.ts";
@@ -9,7 +9,7 @@ export type AnswerLogs = {
   recall: readonly LoggedRecallAnswer[];
 };
 
-// Where a clinician's stop found the test. Saved in rawData, so the server can re-score it.
+// Where an administrator's stop found the test. Saved in rawData, so the server can re-score it.
 // stoppedAtMs counts from the start of that stage's 60 seconds. It's null unless that clock was running.
 export type StopPoint = {
   stage: "practice" | "test" | "recall";

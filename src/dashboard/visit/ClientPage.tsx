@@ -35,7 +35,7 @@ const breadcrumbLinkClass =
 
 // Of raw_data (the full click or answer log), only the browser is read (ADR-047); the log itself isn't.
 const columns =
-  "code, sequences(id, status, created_at, link_token, sequence_tests(id, practice_id, test_id, status, test_version, started_at, completed_at, screen_width, screen_height, scores, browser_scores, stop_reason, stop_requested_at, holds_reached, holds_released, skip_requested, began_at, timed_part, timed_part_started_at, live_scores, sheets, browser:raw_data->browser))";
+  "code, sequences(id, status, created_at, link_token, sequence_tests(id, practice_id, test_id, status, test_version, started_at, completed_at, screen_width, screen_height, scores, browser_scores, stop_reason, stop_requested_at, holds_reached, holds_released, skip_requested, began_at, timed_part, timed_part_started_at, live_scores, paused_at, restart_count, sheets, browser:raw_data->browser))";
 
 const hasResults = (visit: Visit) =>
   visit.sequence_tests.some((test) => test.status === "completed" || test.status === "stopped");
@@ -65,8 +65,8 @@ function ClientPage() {
         if (cancelled) return;
         setLoad(error ? { state: "failed", clientId } : { state: "loaded", clientId, client: data });
         // On a client's first load, any open visit and the newest visit with results start open.
-        // A re-read (after New sequence or a stop) keeps what the clinician has opened, and also opens a new
-        // visit that's running, so after Copy link the clinician sees its first test, ready for Continue.
+        // A re-read (after New sequence or a stop) keeps what the administrator has opened, and also opens a new
+        // visit that's running, so after Copy link the administrator sees its first test, ready for Continue.
         if (!error && openedFor.current !== clientId) {
           openedFor.current = clientId;
           seenVisits.current = new Set(data?.sequences.map((visit) => visit.id));
@@ -234,6 +234,10 @@ function ClientPage() {
                                 clientCode={client.code}
                                 visitCreatedAt={visit.created_at}
                                 running={test.id === runningId}
+                                canGiveAgain={
+                                  visit.status !== "open" &&
+                                  !visit.sequence_tests.some((other) => other.status === "pending")
+                                }
                                 onChanged={() => setReloads((count) => count + 1)}
                               />
                             </div>

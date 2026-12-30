@@ -43,7 +43,7 @@ function sheetPath(sheets: Json | null, name: string | null): string | null {
   return typeof path === "string" ? path : null;
 }
 
-// A date as 2026-11-11, in the clinician's own time zone, for download file names.
+// A date as 2026-11-11, in the administrator's own time zone, for download file names.
 function fileDate(isoText: string): string {
   return new Date(isoText).toLocaleDateString("en-CA");
 }

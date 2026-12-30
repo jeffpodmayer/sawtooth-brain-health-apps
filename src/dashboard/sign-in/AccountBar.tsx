@@ -1,4 +1,4 @@
-// The signed-in clinician's name and a Sign out link, at the top right of every dashboard page (8.9).
+// The signed-in administrator's name and a Sign out link, at the top right of every dashboard page (8.9).
 // No menu: signing out is one click.
 
 import { textButtonClass } from "../styles";

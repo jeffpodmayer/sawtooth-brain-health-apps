@@ -62,8 +62,21 @@ it("ends the script's demo with its three numbers filled in", () => {
   const end = actions.reduce(applyScriptAction, startView);
 
   expect(end.answers).toEqual(new Map([[1, 7], [2, 1], [3, 6]]));
-  expect(end.arrowOn).toBe("item:3");
+  expect(end.arrowOn).toBe("pad:6");
   expect(end.highlighted).toBe(3);
+});
+
+it("points at the keypad key for each demo number, then pauses, before it fills in (SW6)", () => {
+  const actions = sections.demo.filter((line): line is ActionLine => line.type === "action");
+  const fills = actions.flatMap((line, index) => (line.action === "fill" ? [{ fill: line, before: actions.slice(index - 2, index) }] : []));
+
+  expect(fills).toHaveLength(3);
+  for (const { fill, before } of fills) {
+    expect(before).toMatchObject([
+      { action: "arrow", target: `pad:${(fill as ActionLine & { value: number }).value}` },
+      { action: "pause" },
+    ]);
+  }
 });
 
 it("pauses after each of the demo's first two numbers fills in", () => {

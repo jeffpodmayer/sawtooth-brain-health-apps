@@ -26,7 +26,7 @@ function GenerateSequence({ onCreated, clientCode }: Props) {
 
   // Once the visit is created: close, re-read the page, and go to that client's page, where the new visit opens
   // with its Copy link button. From a client's page, that's where we already are. From the Clients list, the
-  // client is found by their ID (RLS); if that fails, the clinician stays on the list, which has re-read itself.
+  // client is found by their ID (RLS); if that fails, the administrator stays on the list, which has re-read itself.
   async function handleCreated(code: string) {
     close();
     onCreated();

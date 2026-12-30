@@ -1,5 +1,5 @@
 // Where the running test talks to the server (ADR-001): its result, where it is for the dashboard,
-// and the clinician's Stop and Continue. Shared code goes only through this, so it never knows about
+// and the administrator's Stop and Continue. Shared code goes only through this, so it never knows about
 // Edge Functions or real-time, and the development pages can swap in a fake.
 
 import type { TestResult } from "./test-module";
@@ -11,7 +11,7 @@ export type ScreenSize = {
 };
 
 // What the server says once a save lands. sequenceOpen is false once the visit has closed: the last
-// test was saved, or the clinician ended the whole sequence (ADR-049). Either way the client is done.
+// test was saved, or the administrator ended the whole sequence (ADR-049). Either way the client is done.
 export type SaveOutcome = {
   sequenceOpen: boolean;
 };
@@ -25,11 +25,11 @@ export type ProgressReport =
   // Every finished section's scores so far, in the test's own shape, for the dashboard's live table (ADR-058).
   | { event: "sectionScored"; scores: Record<string, unknown> };
 
-// The clinician's controls for the running test, as the server last told them (ADR-049).
+// The administrator's controls for the running test, as the server last told them (ADR-049).
 export type TestStatus = {
   stopRequested: boolean;
   holdsReleased: number;
-  // The key of a step the clinician skipped (e.g. "partA"), or null. Passed to the test unread (ADR-055).
+  // The key of a step the administrator skipped (e.g. "partA"), or null. Passed to the test unread (ADR-055).
   skipRequested: string | null;
   sequenceOpen: boolean;
 };
@@ -38,7 +38,7 @@ export type ResultStore = {
   // Resolves once the result is saved. Rejects if it couldn't be saved, so the caller can offer Try again.
   saveResult: (result: TestResult, screen: ScreenSize) => Promise<SaveOutcome>;
 
-  // Answers a stop that came before the test began: saved as not given, keeping the clinician's
+  // Answers a stop that came before the test began: saved as not given, keeping the administrator's
   // reason (ADR-049). Resolves and rejects like saveResult.
   saveNotBegun: (testId: string) => Promise<SaveOutcome>;
 

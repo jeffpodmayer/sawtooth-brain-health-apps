@@ -3,7 +3,7 @@
 
 import { circleRadius, pageSize } from "./page-layouts";
 
-// Working answer, pending clinician approval.
+// Working answer, pending administrator approval.
 const minCircleDiameterPx = 40;
 
 export function pageScale(width: number, height: number): number {

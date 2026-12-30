@@ -1,11 +1,14 @@
 {
   "testId": "trail-making",
-  "scriptVersion": "0.1.0",
+  "scriptVersion": "0.2.0",
   "source": "NACC UDS v4.0 Form C2 instructions, January 2025 (Trail Making Test, Parts A and B)",
   "notes": [
     "Spoken lines are played in order; each line is one audio clip named by its id.",
     "Joining a section's spoken lines with single spaces gives the source wording, minus the adaptations listed below.",
     "An arrow replaces the previous arrow. In instruction sections, arrows clear when clicks are enabled. In the error section, the arrow stays until the next correct click.",
+    "arrowBetween is an arrow from one circle (from) to the next (target). demoLine waits a moment, then replaces it with a line drawn from one circle to the next; demonstration lines clear when clicks are enabled (W6).",
+    "pause waits ms milliseconds before the next line.",
+    "sampleError replaces the error section on the samples once a circle has been reached: its cue line plays the sampleACues or sampleBCues line for the last correct circle (W7).",
     "'say' is a pronunciation hint for audio only. The displayed and stored text is always 'text'."
   ],
   "adaptations": [
@@ -31,6 +34,28 @@
       "status": "pending",
       "change": "add",
       "appText": "Begin."
+    },
+    {
+      "id": "W5",
+      "status": "approved",
+      "change": "add",
+      "appText": "Go ahead.",
+      "basedOn": "Administrators' feedback (2026-11-20): say 'Go ahead' at the end of each sample's instructions, to cue the client to start."
+    },
+    {
+      "id": "W6",
+      "status": "approved",
+      "change": "add",
+      "appText": "[arrow from each circle to the next, then the line drawn between them] after each 'then go to …'",
+      "basedOn": "Administrators' feedback (2026-11-20): on the samples, an arrow from 1 to 2 and the line drawn, then from 2 to 3. Replaces W4's arrow on the circle for those steps."
+    },
+    {
+      "id": "W7",
+      "status": "approved",
+      "change": "replace",
+      "sourceText": "That one was not correct. (on the samples)",
+      "appText": "You were at number 3. What is the next number? [pause] [arrow on 3] Please start here and continue.",
+      "basedOn": "Administrators' feedback (2026-11-20), following the NACC sample script ('You were at number 2. What is the next number?'). The app can't hear the answer, so it pauses instead."
     }
   ],
   "sections": {
@@ -50,9 +75,11 @@
       { "id": "sa-03", "type": "spoken", "text": "Start at 1," },
       { "id": "sa-04", "type": "action", "action": "arrow", "target": "1" },
       { "id": "sa-05", "type": "spoken", "text": "then go to 2," },
-      { "id": "sa-06", "type": "action", "action": "arrow", "target": "2" },
+      { "id": "sa-06", "type": "action", "action": "arrowBetween", "from": "1", "target": "2" },
+      { "id": "sa-06a", "type": "action", "action": "demoLine", "from": "1", "target": "2" },
       { "id": "sa-07", "type": "spoken", "text": "then go to 3" },
-      { "id": "sa-08", "type": "action", "action": "arrow", "target": "3" },
+      { "id": "sa-08", "type": "action", "action": "arrowBetween", "from": "2", "target": "3" },
+      { "id": "sa-08a", "type": "action", "action": "demoLine", "from": "2", "target": "3" },
       { "id": "sa-09", "type": "spoken", "text": "and so on." },
       {
         "id": "sa-10",
@@ -63,6 +90,7 @@
       { "id": "sa-12", "type": "action", "action": "arrow", "target": "1" },
       { "id": "sa-13", "type": "spoken", "text": "and end here." },
       { "id": "sa-14", "type": "action", "action": "arrow", "target": "8" },
+      { "id": "sa-14a", "type": "spoken", "text": "Go ahead.", "adaptation": "W5" },
       { "id": "sa-15", "type": "action", "action": "enableClicks" }
     ],
     "partA": [
@@ -87,6 +115,7 @@
         "type": "spoken",
         "text": "Work as quickly as you can."
       },
+      { "id": "pa-07a", "type": "action", "action": "pause", "ms": 2000 },
       { "id": "pa-08", "type": "spoken", "text": "Begin.", "adaptation": "W3" },
       { "id": "pa-09", "type": "action", "action": "startTimer" },
       { "id": "pa-10", "type": "action", "action": "enableClicks" }
@@ -111,25 +140,29 @@
         "type": "spoken",
         "text": "then go to the first letter, A,"
       },
-      { "id": "sb-06", "type": "action", "action": "arrow", "target": "A" },
+      { "id": "sb-06", "type": "action", "action": "arrowBetween", "from": "1", "target": "A" },
+      { "id": "sb-06a", "type": "action", "action": "demoLine", "from": "1", "target": "A" },
       {
         "id": "sb-07",
         "type": "spoken",
         "text": "then go to the next number, 2,"
       },
-      { "id": "sb-08", "type": "action", "action": "arrow", "target": "2" },
+      { "id": "sb-08", "type": "action", "action": "arrowBetween", "from": "A", "target": "2" },
+      { "id": "sb-08a", "type": "action", "action": "demoLine", "from": "A", "target": "2" },
       {
         "id": "sb-09",
         "type": "spoken",
         "text": "and then the next letter, B,"
       },
-      { "id": "sb-10", "type": "action", "action": "arrow", "target": "B" },
+      { "id": "sb-10", "type": "action", "action": "arrowBetween", "from": "2", "target": "B" },
+      { "id": "sb-10a", "type": "action", "action": "demoLine", "from": "2", "target": "B" },
       { "id": "sb-11", "type": "spoken", "text": "and so on." },
       {
         "id": "sb-12",
         "type": "spoken",
         "text": "Work as quickly as you can."
       },
+      { "id": "sb-12a", "type": "spoken", "text": "Go ahead.", "adaptation": "W5" },
       { "id": "sb-13", "type": "action", "action": "enableClicks" }
     ],
     "partB": [
@@ -154,6 +187,7 @@
         "type": "spoken",
         "text": "Work as quickly as you can."
       },
+      { "id": "pb-07a", "type": "action", "action": "pause", "ms": 2000 },
       { "id": "pb-08", "type": "spoken", "text": "Begin.", "adaptation": "W3" },
       { "id": "pb-09", "type": "action", "action": "startTimer" },
       { "id": "pb-10", "type": "action", "action": "enableClicks" }
@@ -173,6 +207,32 @@
         "text": "Please start here and continue."
       },
       { "id": "er-05", "type": "action", "action": "enableClicks" }
+    ],
+    "sampleError": [
+      { "id": "se-01", "type": "action", "action": "slashLine" },
+      { "id": "se-02", "type": "action", "action": "cue" },
+      { "id": "se-03", "type": "action", "action": "pause", "ms": 2500 },
+      { "id": "se-04", "type": "action", "action": "arrow", "target": "lastCorrect" },
+      { "id": "se-05", "type": "spoken", "text": "Please start here and continue." },
+      { "id": "se-06", "type": "action", "action": "enableClicks" }
+    ],
+    "sampleACues": [
+      { "id": "sae-1", "type": "spoken", "text": "You were at number 1. What is the next number?", "adaptation": "W7" },
+      { "id": "sae-2", "type": "spoken", "text": "You were at number 2. What is the next number?", "adaptation": "W7" },
+      { "id": "sae-3", "type": "spoken", "text": "You were at number 3. What is the next number?", "adaptation": "W7" },
+      { "id": "sae-4", "type": "spoken", "text": "You were at number 4. What is the next number?", "adaptation": "W7" },
+      { "id": "sae-5", "type": "spoken", "text": "You were at number 5. What is the next number?", "adaptation": "W7" },
+      { "id": "sae-6", "type": "spoken", "text": "You were at number 6. What is the next number?", "adaptation": "W7" },
+      { "id": "sae-7", "type": "spoken", "text": "You were at number 7. What is the next number?", "adaptation": "W7" }
+    ],
+    "sampleBCues": [
+      { "id": "sbe-1", "type": "spoken", "text": "You were at number 1. What is the next letter?", "adaptation": "W7" },
+      { "id": "sbe-A", "type": "spoken", "text": "You were at letter A. What is the next number?", "adaptation": "W7" },
+      { "id": "sbe-2", "type": "spoken", "text": "You were at number 2. What is the next letter?", "adaptation": "W7" },
+      { "id": "sbe-B", "type": "spoken", "text": "You were at letter B. What is the next number?", "adaptation": "W7" },
+      { "id": "sbe-3", "type": "spoken", "text": "You were at number 3. What is the next letter?", "adaptation": "W7" },
+      { "id": "sbe-C", "type": "spoken", "text": "You were at letter C. What is the next number?", "adaptation": "W7" },
+      { "id": "sbe-4", "type": "spoken", "text": "You were at number 4. What is the next letter?", "adaptation": "W7" }
     ]
   }
 }

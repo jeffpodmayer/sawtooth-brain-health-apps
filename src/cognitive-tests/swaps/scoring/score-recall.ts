@@ -1,8 +1,8 @@
 // Turns the recall part's answer log into its score (SPEC: Recall screen, Scoring).
-// Pure: replays every answer, so the server can re-check it from the raw log.
+// Pure: replays every answer, so the server can re-check it from the raw log. Recall has no time limit (SW8):
+// it ends when the client clicks Finished, or at an administrator's stop.
 
 import { keyNumbers } from "./form-a.ts";
-import { timeLimitMs } from "./time-limits.ts";
 
 // What scoring reads from a recall log entry. timeMs counts from the end of the instruction.
 export type LoggedRecallAnswer = {
@@ -31,8 +31,8 @@ export function replayRecall(
   answers: readonly LoggedRecallAnswer[],
   stoppedAtMs: number | null,
 ): RecallReplay {
-  const stopped = stoppedAtMs !== null && stoppedAtMs < timeLimitMs.recall;
-  const cutoffMs = stopped ? stoppedAtMs : timeLimitMs.recall;
+  const stopped = stoppedAtMs !== null;
+  const cutoffMs = stoppedAtMs ?? Infinity;
 
   const finalAnswers = new Map<string, number>();
 

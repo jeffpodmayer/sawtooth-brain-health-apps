@@ -1,11 +1,9 @@
 // Runs SWAPS: the introduction and demo, practice, the test, then recall (SPEC: Flow).
-// Each of the three waits at a hold until the clinician's Continue (ADR-050). The finished practice
-// stays on screen at the hold before the test; the hold before recall, right after the timed test,
-// shows the break screen.
+// Each of the three waits at a hold until the administrator's Continue (ADR-050). The finished practice
+// stays on screen at the hold before the test; the hold before recall shows the wait screen (ADR-059).
 
 import { useEffect, useRef, useState } from "react";
 import { withAudioLog } from "../../shared/audio-log";
-import BreakScreen from "../../shared/screens/BreakScreen";
 import { createAudioPlayer, readyInTime } from "../../shared/audio-player";
 import { browserFrom } from "../../shared/browser-info";
 import { elapsedClock, realClock } from "../../shared/clock";
@@ -16,7 +14,9 @@ import { checkScript, type ActionLine, type SpokenLine } from "../../shared/test
 import { buildSheet } from "./sheet/build-sheet";
 import { recallOrder } from "./scoring/form-a";
 import { pageSize, visibleArea } from "./screen/form-layout";
+import FinishedButton from "./screen/FinishedButton";
 import NumberPad from "./screen/NumberPad";
+import WaitScreen from "../../shared/screens/WaitScreen";
 import { isRightNumber } from "./screen/practice";
 import RecallPage from "./screen/RecallPage";
 import { replayGrid, scoreGrid, type LoggedAnswer } from "./scoring/score-grid";
@@ -85,12 +85,14 @@ function Swaps({
   const [view, setView] = useState(startView);
   const [wrongAnswers, setWrongAnswers] = useState(0);
   const [stage, setStage] = useState<"practice" | "test" | "recall" | "ended">("practice");
+  // True once every practice answer is right: "Good." plays, then the test's hold (SW5).
+  const [practiceDone, setPracticeDone] = useState(false);
 
   // The stage waits at its hold until Continue releases it.
   const hold = stage === "ended" ? null : holdBefore[stage];
   const holding = hold !== null && holdsReleased < hold;
 
-  // A clinician's stop ends the test wherever it is. The effects read this, so a stop clears
+  // An administrator's stop ends the test wherever it is. The effects read this, so a stop clears
   // their timers and silences the voice. stage itself still says where the test was.
   const activeStage = stopRequested ? "ended" : holding ? "holding" : stage;
 
@@ -102,6 +104,52 @@ function Swaps({
   const [recallView, setRecallView] = useState<ScriptView | null>(null);
   const recallStartedAt = useRef<number | null>(null);
   const recallLog = useRef<LoggedRecallAnswer[]>([]);
+  // When the client clicked Finished, from the end of the recall instruction. Raw data only (SW8).
+  const recallFinishedMs = useRef<number | null>(null);
+  // Every press on a box or recall symbol, taken or not, on the test's clock: for working out afterwards
+  // what happened if answers seem to move (roadmap 10.9).
+  const boxPresses = useRef<{ timeMs: number; stage: string; box: number; taken: boolean }[]>([]);
+
+  // Pause (ADR-062): the released count drops from the Test to the hold before it, during the Test or its
+  // instructions (or just after it, before this tab heard). The screen goes back to the finished practice, with
+  // the pad off, and waits; Continue then gives the Test again from its instructions. This runs during render, so
+  // nothing from the abandoned attempt is drawn first; the effect below clears its logs and clocks.
+  const [releasedSeen, setReleasedSeen] = useState(holdsReleased);
+  const [restartCount, setRestartCount] = useState(0);
+  if (holdsReleased !== releasedSeen) {
+    setReleasedSeen(holdsReleased);
+
+    const pausedFromTest = holdsReleased < releasedSeen && holdsReleased === holdBefore.test - 1;
+    // Even with a stop in the same answer: the attempt is still thrown away, so the stop finds the Test not given.
+    if (pausedFromTest && (stage === "test" || stage === "recall")) {
+      setStage("test");
+      setView((current) => ({
+        ...current,
+        answers: new Map([...current.answers].filter(([item]) => item < testPart.first)),
+        selected: null,
+        inputOn: false,
+        arrowOn: null,
+        highlighted: null,
+        allHighlighted: false,
+      }));
+      setClockStarted(null);
+      setRecallView(null);
+      setRestartCount((count) => count + 1);
+    }
+  }
+
+  const restarts = useRef<{ part: "test"; atMs: number }[]>([]);
+  useEffect(() => {
+    if (restartCount === 0) {
+      return;
+    }
+
+    answerLog.current = [];
+    timerStartedAt.current = null;
+    recallLog.current = [];
+    recallStartedAt.current = null;
+    restarts.current.push({ part: "test", atMs: testClock.now() });
+  }, [restartCount, testClock]);
   const topRow = topRowFor(nextEmpty(testPart, view.answers) ?? testPart.last);
 
   // A wrong practice answer stays on screen for a moment, then the feedback plays.
@@ -175,6 +223,24 @@ function Swaps({
     };
   }, [player, activeStage, onLoadFailed]);
 
+  // Practice finished: "Good.", then on to the hold before the test.
+  useEffect(() => {
+    if (!practiceDone || activeStage !== "practice") {
+      return;
+    }
+
+    let cancelled = false;
+
+    runScript(sections.practiceDone, player, () => {}).then((finished) => {
+      if (finished && !cancelled) setStage("test");
+    });
+
+    return () => {
+      cancelled = true;
+      player.stop();
+    };
+  }, [player, activeStage, practiceDone]);
+
   // After practice: the test instructions, ending with the pad on and item 7 selected.
   useEffect(() => {
     if (activeStage !== "test") {
@@ -224,19 +290,13 @@ function Swaps({
     };
   }, [player, activeStage]);
 
-  // After the test: a short pause, then the recall screen, its instruction and its full 60 seconds.
+  // After the test: a short pause, then the recall screen and its instruction. No time limit: it ends at Finished (SW8).
   useEffect(() => {
     if (activeStage !== "recall") {
       return;
     }
 
     let pauseTimer: number | undefined;
-    let limitTimer: number | undefined;
-
-    function timeUp() {
-      setRecallView((current) => current && { ...current, selected: null, inputOn: false });
-      setStage("ended");
-    }
 
     function pause(ms: number) {
       return new Promise<void>((resolve) => {
@@ -251,7 +311,6 @@ function Swaps({
         recallStartedAt.current = realClock.now();
         setClockStarted("recall");
         screens.current.recall = measureScreen(pageRef.current);
-        limitTimer = window.setTimeout(timeUp, timeLimitMs.recall);
       }
     }
 
@@ -265,7 +324,6 @@ function Swaps({
 
     return () => {
       window.clearTimeout(pauseTimer);
-      window.clearTimeout(limitTimer);
       player.stop();
     };
   }, [player, activeStage]);
@@ -299,7 +357,7 @@ function Swaps({
   }, [stage, onSectionScored]);
 
   // Hands the result to the shared layer. The ref keeps it to once, even if the parent redraws.
-  // If stage never reached "ended" itself, a clinician's stop ended the test, and stage says where
+  // If stage never reached "ended" itself, an administrator's stop ended the test, and stage says where
   // (a stop at a hold says the stage it was waiting for, with no time).
   useEffect(() => {
     if (activeStage !== "ended" || handedOver.current) {
@@ -330,6 +388,9 @@ function Swaps({
       rawData: {
         answers,
         stop,
+        recallFinishedMs: recallFinishedMs.current,
+        boxPresses: boxPresses.current,
+        restarts: restarts.current,
         finalAnswers: {
           test: Object.fromEntries([...history].map(([item, numbers]) => [item, numbers.at(-1)])),
           recall: Object.fromEntries(finalAnswers),
@@ -373,9 +434,24 @@ function Swaps({
   }
 
   function handleSymbolPress(place: number) {
+    boxPresses.current.push({ timeMs: testClock.now(), stage: activeStage, box: place, taken: recallView?.inputOn === true });
+
     if (recallView?.inputOn) {
       setRecallView({ ...recallView, selected: place });
     }
+  }
+
+  // Every symbol has an answer, so the client may finish recall (SW8).
+  const canFinish = recallView !== null && recallView.inputOn && recallView.answers.size === recallPart.last;
+
+  function handleFinish() {
+    if (!canFinish || recallStartedAt.current === null) {
+      return;
+    }
+
+    recallFinishedMs.current = realClock.now() - recallStartedAt.current;
+    setRecallView({ ...recallView, selected: null, inputOn: false });
+    setStage("ended");
   }
 
   function handlePick(number: number) {
@@ -404,7 +480,7 @@ function Swaps({
       setView({ ...view, answers, selected, inputOn: selected !== null });
 
       if (selected === null) {
-        setStage("test");
+        setPracticeDone(true);
       }
     } else {
       setView({ ...view, answers, inputOn: false });
@@ -412,26 +488,63 @@ function Swaps({
     }
   }
 
-  function handleItemPress(item: number) {
+  // A box can be pressed while answering, if the answering rules allow it and it's in view.
+  function canPressItem(item: number) {
     const part = stage === "test" ? testPart : practicePart;
 
-    if (view.inputOn && canSelect(part, view.answers, item) && isOnScreen(item, topRow)) {
+    return view.inputOn && canSelect(part, view.answers, item) && isOnScreen(item, topRow);
+  }
+
+  function handleItemPress(item: number) {
+    // "holding" for a press while waiting for Continue, so it can't be mistaken for one in the next stage.
+    boxPresses.current.push({ timeMs: testClock.now(), stage: activeStage, box: item, taken: canPressItem(item) });
+
+    if (canPressItem(item)) {
       setView({ ...view, selected: item });
     }
   }
 
-  if (activeStage === "holding" && stage === "recall") {
-    return <BreakScreen />;
+  // An arrow on the keypad (SW3, SW6) is drawn by the pad, below the form; any other by the form.
+  const padArrow = recallView === null && view.arrowOn?.startsWith("pad:") ? view.arrowOn.slice("pad:".length) : null;
+
+  // The hold before recall, right after the timed test, shows the wait screen (ADR-059), and so does the hold
+  // before a Test given again after a Pause (ADR-062).
+  if (activeStage === "holding" && (stage === "recall" || (stage === "test" && restartCount > 0))) {
+    return <WaitScreen />;
   }
 
   return (
     <div ref={pageRef} className="flex h-screen flex-col pb-6">
       {recallView === null ? (
-        <SwapsPage answers={view.answers} selected={view.highlighted ?? view.selected} keyHighlighted={view.allHighlighted} topRow={topRow} arrowOn={view.arrowOn} onItemPress={handleItemPress} />
+        <SwapsPage
+          answers={view.answers}
+          selected={view.highlighted ?? view.selected}
+          keyHighlighted={view.allHighlighted}
+          topRow={topRow}
+          arrowOn={padArrow === null ? view.arrowOn : null}
+          canPress={activeStage === "ended" ? () => false : canPressItem}
+          onItemPress={handleItemPress}
+        />
       ) : (
-        <RecallPage answers={recallView.answers} selected={recallView.selected} allHighlighted={recallView.allHighlighted} onSymbolPress={handleSymbolPress} />
+        <RecallPage
+          answers={recallView.answers}
+          selected={recallView.selected}
+          allHighlighted={recallView.allHighlighted}
+          pressable={activeStage !== "ended" && recallView.inputOn}
+          onSymbolPress={handleSymbolPress}
+        />
       )}
-      <NumberPad disabled={activeStage === "ended" || !(recallView ?? view).inputOn} onPick={handlePick} />
+      <div className="flex items-end justify-center gap-12">
+        <NumberPad disabled={activeStage === "ended" || !(recallView ?? view).inputOn} arrowOn={padArrow} onPick={handlePick} />
+        {recallView !== null && (
+          <FinishedButton
+            label={script.screenText.finished}
+            disabled={activeStage === "ended" || !canFinish}
+            arrowOn={recallView.arrowOn === "finished"}
+            onFinish={handleFinish}
+          />
+        )}
+      </div>
     </div>
   );
 }

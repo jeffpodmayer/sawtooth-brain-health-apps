@@ -1,4 +1,4 @@
-// Clinicians' notes on one finished test (roadmap 8.8, redesigned at 8.9), shown like a text conversation:
+// Administrators' notes on one finished test (roadmap 8.8, redesigned at 8.9), shown like a text conversation:
 // oldest first, so the newest sits just above Add note.
 // Adding, editing and deleting happen in NoteDialog. Everyone in the practice can read notes; only the author
 // can edit or delete one (RLS, ADR-025). Clients never see them: client screens reach only the Edge Functions,
@@ -18,7 +18,7 @@ const noteColumns = "id, body, created_by, created_at, updated_at, clinicians(di
 const checkConnection = "Check your internet connection and try again.";
 
 // Which side each note sits on, like a text conversation: the first note is on the left, and the side
-// switches each time a different clinician wrote the next note. A clinician's notes in a row stay together.
+// switches each time a different administrator wrote the next note. An administrator's notes in a row stay together.
 function noteSides(notes: Note[]): ("left" | "right")[] {
   const sides: ("left" | "right")[] = [];
   notes.forEach((note, index) => {

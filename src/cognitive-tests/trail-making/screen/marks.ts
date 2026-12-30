@@ -1,4 +1,5 @@
-// The shapes of the error marks: the slash across a wrong line and the arrow pointing at a circle.
+// The shapes of the marks: the slash across a wrong line, the arrow pointing at a circle, and the samples'
+// arrow from one circle to the next.
 // Pure: same inputs, same answer.
 
 import type { lineBetween } from "./line-between";
@@ -42,6 +43,29 @@ export function arrowTo(circle: Point) {
   const tip = pointAt(circleOuterRadius + arrowGap);
   const headBase = pointAt(circleOuterRadius + arrowGap + arrowHeadLength);
   const tail = pointAt(circleOuterRadius + arrowGap + arrowLength);
+  const spreadX = directionY * arrowHeadHalfWidth;
+  const spreadY = directionX * arrowHeadHalfWidth;
+
+  return {
+    shaft: { x1: headBase.x, y1: headBase.y, x2: tail.x, y2: tail.y },
+    head: `${tip.x},${tip.y} ${headBase.x - spreadX},${headBase.y + spreadY} ${headBase.x + spreadX},${headBase.y - spreadY}`,
+  };
+}
+
+// The samples' demonstration (W6): an arrow from just outside one circle to just outside the next, pointing at
+// the next, along the line the client will draw.
+export function arrowBetween(from: Point, to: Point) {
+  const distance = Math.hypot(to.x - from.x, to.y - from.y);
+  const directionX = (to.x - from.x) / distance;
+  const directionY = (to.y - from.y) / distance;
+
+  function pointBack(steps: number): Point {
+    return { x: to.x - directionX * steps, y: to.y - directionY * steps };
+  }
+
+  const tip = pointBack(circleOuterRadius + arrowGap);
+  const headBase = pointBack(circleOuterRadius + arrowGap + arrowHeadLength);
+  const tail = { x: from.x + directionX * (circleOuterRadius + arrowGap), y: from.y + directionY * (circleOuterRadius + arrowGap) };
   const spreadX = directionY * arrowHeadHalfWidth;
   const spreadY = directionX * arrowHeadHalfWidth;
 

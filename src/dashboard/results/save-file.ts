@@ -1,4 +1,4 @@
-// Hands a file made in the browser to the clinician as a download (the CSV export, a sheet's PDF).
+// Hands a file made in the browser to the administrator as a download (the CSV export, a sheet's PDF).
 
 export function saveFile(file: Blob, fileName: string) {
   const url = URL.createObjectURL(file);

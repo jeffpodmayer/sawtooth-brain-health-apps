@@ -16,7 +16,7 @@ export type LoggedClick = {
 
 export type GivenPartScore = {
   status: "completed" | "timedOut" | "stopped";
-  code: null | 996; // 996 only on a part the clinician skipped partway (ADR-055)
+  code: null | 996; // 996 only on a part the administrator skipped partway (ADR-055)
   timeMs: number;
   timeSeconds: number;
   correctLines: number;

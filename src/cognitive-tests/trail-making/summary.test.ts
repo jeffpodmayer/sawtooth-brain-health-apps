@@ -62,7 +62,7 @@ describe("Trail Making samples row", () => {
     });
   });
 
-  it("a sample the clinician ended is not passed", () => {
+  it("a sample the administrator ended is not passed", () => {
     expect(practiceRow({ ...scores(finished, finished), sampleA: { passed: false } }).parts[0]).toBe("A not passed");
   });
 });

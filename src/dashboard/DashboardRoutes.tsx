@@ -1,4 +1,4 @@
-// Every clinician page, under /dashboard. Loaded as its own piece, so client links never download it.
+// Every administrator page, under /dashboard. Loaded as its own piece, so client links never download it.
 
 // The dashboard's font loads with this piece only, so client screens never download it (ADR-047).
 import "@fontsource-variable/atkinson-hyperlegible-next";
@@ -11,7 +11,7 @@ import RequireSignIn from "./sign-in/RequireSignIn";
 import SignInPage from "./sign-in/SignInPage";
 
 function DashboardRoutes() {
-  // The tab reads "Sawtooth · Dashboard" on every clinician page, so it stands apart from a client's "Sawtooth"
+  // The tab reads "Sawtooth · Dashboard" on every administrator page, so it stands apart from a client's "Sawtooth"
   // tab during a session. Back to plain "Sawtooth" on leaving.
   useEffect(() => {
     document.title = "Sawtooth · Dashboard";

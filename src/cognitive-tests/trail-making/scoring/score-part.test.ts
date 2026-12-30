@@ -100,7 +100,7 @@ describe("scorePart", () => {
     expect(score.correctClicks).toBe(24);
   });
 
-  it("keeps the partial score when a clinician stops the part", () => {
+  it("keeps the partial score when an administrator stops the part", () => {
     expect(scorePart("partA", correctClicks("partA", 10), 12345)).toEqual({
       status: "stopped",
       code: null,

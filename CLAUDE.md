@@ -2,7 +2,7 @@
 
 Online cognitive assessment app for Sawtooth Brain Health Institute (Winthrop, WA;
 clients in WA and ID). Clients take tests at home in a browser, using a mouse or
-trackpad, while a clinician watches over a video call in another tab. Clinicians
+trackpad, while an administrator watches over a video call in another tab. Administrators
 log in to a dashboard to create test sequences and review results.
 
 This app handles health information. Treat every change as if real client data
@@ -23,7 +23,7 @@ depends on it.
 
 - TypeScript + React + Vite, React Router, Tailwind CSS, SVG for test drawings
 - Fontsource (Atkinson Hyperlegible; Atkinson Hyperlegible Next for the dashboard), screenfull, Howler.js, Papa Parse, jsPDF
-- Supabase: auth (clinicians only), Postgres, Storage, real-time, Edge Functions (Deno)
+- Supabase: auth (administrators only), Postgres, Storage, real-time, Edge Functions (Deno)
 - Vitest for tests
 - ESLint for linting
 - GitHub + Cloudflare Pages
@@ -60,7 +60,7 @@ Add new commands here when they are created.
 src/
   shared/        audio player, timing, sequence runner, ResultStore, full screen; screens/ holds the shared client screens
   client/        client screens (/t/<link-token>); server/ holds the calls to Edge Functions and the live connection
-  dashboard/     clinician side (/dashboard): routes, layout, styles and the test list at the top;
+  dashboard/     administrator side (/dashboard): routes, layout, styles and the test list at the top;
                  sign-in/, clients/, new-sequence/, visit/ (a client's page), results/ (sheets, CSV), ui/
   cognitive-tests/
     <test-name>/ one self-contained module per test: SPEC.md, script.json, the main component,
@@ -96,8 +96,8 @@ docs/            ROADMAP.md, DECISIONS.md
 - Shared code never knows how a test is scored. Test code never imports
   Supabase. All data goes through the `ResultStore` interface.
 - For the dashboard, each test also provides `scoreTable`, `liveTable` (shown while it runs, ADR-058), `practiceRow`,
-  `csvMeasures`, `csvRows`, `sheetLabels`, `stopReasons`, `stopReasonHints`, `timedParts`, `holds`
-  and `skips`, and saves `rawData.browser` (ADR-047, ADR-049, ADR-052, ADR-055).
+  `csvMeasures`, `csvRows`, `sheetLabels`, `stopReasons`, `stopReasonHints`, `timedParts`, `holds`,
+  `skips` and `restarts`, and saves `rawData.browser` (ADR-047, ADR-049, ADR-052, ADR-055, ADR-062).
 
 **Scoring and timing**
 
@@ -111,7 +111,7 @@ docs/            ROADMAP.md, DECISIONS.md
 **Data and security**
 
 - Every table has `practice_id`, and row-level security keeps practices apart.
-  Clinicians see all clients in their own practice only.
+  Administrators see all clients in their own practice only.
 - Clients never log in and never query tables directly. Client actions go
   through Edge Functions, checked by link token.
 - Secret keys live only in Edge Function secrets. The browser gets only the
@@ -136,12 +136,13 @@ docs/            ROADMAP.md, DECISIONS.md
 **Accessibility**
 
 - WCAG 2.2 AA on client screens and around the tests. Users are mostly older adults.
-- The dashboard (clinicians only) keeps the basics without a formal audit: contrast,
+- The dashboard (administrators only) keeps the basics without a formal audit: contrast,
   real buttons and labels, keyboard use, visible focus (ADR-047).
 - Client screens: Atkinson Hyperlegible, body text 18–22px, buttons 48px+ tall.
   Dashboard: Atkinson Hyperlegible Next, 18px body, 16px small text (ADR-047).
 - No accommodations inside a timed test that would change what it measures.
-- No timer, help phone number, or end/skip button on client screens.
+- No timer, help phone number, or end/skip button on client screens. The one exception is
+  SWAPS recall's Finished button, which ends an untimed task (ADR-060).
 
 **Browsers**
 

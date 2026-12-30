@@ -14,7 +14,7 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
       <Routes>
-        {/* Clients only ever use their own /t/ link, so the bare address is the clinicians' front door. */}
+        {/* Clients only ever use their own /t/ link, so the bare address is the administrators' front door. */}
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="/t/:token" element={<ClientPage />} />
         <Route

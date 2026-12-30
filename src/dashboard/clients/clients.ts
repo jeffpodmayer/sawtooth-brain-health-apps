@@ -1,4 +1,4 @@
-// The practice's clients, each with their newest visit. Reads go through RLS, so a clinician only ever sees
+// The practice's clients, each with their newest visit. Reads go through RLS, so an administrator only ever sees
 // their own practice. Used by the Clients list and the New Test Sequence form, so their dates always agree.
 
 import type { ClientSummary } from "./client-search";

@@ -21,6 +21,7 @@ export type Database = {
           id: string
           practice_id: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -50,6 +51,7 @@ export type Database = {
           id: string
           practice_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name: string
@@ -78,6 +80,7 @@ export type Database = {
           practice_id: string
           test_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           practice_id: string
@@ -104,6 +107,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -116,6 +120,91 @@ export type Database = {
         }
         Relationships: []
       }
+      replaced_results: {
+        Row: {
+          browser_scores: Json | null
+          completed_at: string | null
+          id: string
+          note: string
+          practice_id: string
+          raw_data: Json | null
+          replaced_at: string
+          replaced_by: string
+          restart_count: number
+          scores: Json | null
+          screen_height: number | null
+          screen_width: number | null
+          sequence_test_id: string
+          sheets: Json | null
+          started_at: string | null
+          status: string
+          stop_reason: string | null
+          stop_requested_at: string | null
+          stopped_by: string | null
+          test_version: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          browser_scores?: Json | null
+          completed_at?: string | null
+          id?: string
+          note: string
+          practice_id: string
+          raw_data?: Json | null
+          replaced_at?: string
+          replaced_by: string
+          restart_count: number
+          scores?: Json | null
+          screen_height?: number | null
+          screen_width?: number | null
+          sequence_test_id: string
+          sheets?: Json | null
+          started_at?: string | null
+          status: string
+          stop_reason?: string | null
+          stop_requested_at?: string | null
+          stopped_by?: string | null
+          test_version?: string | null
+        }
+        Update: {
+          browser_scores?: Json | null
+          completed_at?: string | null
+          id?: string
+          note?: string
+          practice_id?: string
+          raw_data?: Json | null
+          replaced_at?: string
+          replaced_by?: string
+          restart_count?: number
+          scores?: Json | null
+          screen_height?: number | null
+          screen_width?: number | null
+          sequence_test_id?: string
+          sheets?: Json | null
+          started_at?: string | null
+          status?: string
+          stop_reason?: string | null
+          stop_requested_at?: string | null
+          stopped_by?: string | null
+          test_version?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "replaced_results_replaced_by_fkey"
+            columns: ["replaced_by", "practice_id"]
+            isOneToOne: false
+            referencedRelation: "clinicians"
+            referencedColumns: ["id", "practice_id"]
+          },
+          {
+            foreignKeyName: "replaced_results_test_fkey"
+            columns: ["sequence_test_id", "practice_id"]
+            isOneToOne: false
+            referencedRelation: "sequence_tests"
+            referencedColumns: ["id", "practice_id"]
+          },
+        ]
+      }
       sequence_test_notes: {
         Row: {
           body: string
@@ -126,6 +215,7 @@ export type Database = {
           sequence_test_id: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -178,9 +268,12 @@ export type Database = {
           holds_released: number
           id: string
           live_scores: Json | null
+          paused_at: string | null
           position: number
           practice_id: string
           raw_data: Json | null
+          restart_count: number
+          run: number
           scores: Json | null
           screen_height: number | null
           screen_width: number | null
@@ -197,6 +290,7 @@ export type Database = {
           timed_part: string | null
           timed_part_started_at: string | null
         }
+        ComputedFields: never
         Insert: {
           began_at?: string | null
           browser_scores?: Json | null
@@ -206,9 +300,12 @@ export type Database = {
           holds_released?: number
           id?: string
           live_scores?: Json | null
+          paused_at?: string | null
           position: number
           practice_id: string
           raw_data?: Json | null
+          restart_count?: number
+          run?: number
           scores?: Json | null
           screen_height?: number | null
           screen_width?: number | null
@@ -234,9 +331,12 @@ export type Database = {
           holds_released?: number
           id?: string
           live_scores?: Json | null
+          paused_at?: string | null
           position?: number
           practice_id?: string
           raw_data?: Json | null
+          restart_count?: number
+          run?: number
           scores?: Json | null
           screen_height?: number | null
           screen_width?: number | null
@@ -294,6 +394,7 @@ export type Database = {
           practice_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           client_id: string
           created_at?: string
@@ -352,6 +453,18 @@ export type Database = {
       }
       end_sequence: {
         Args: { reason: string; sequence_id: string }
+        Returns: undefined
+      }
+      end_without_results: {
+        Args: { sequence_test_id: string }
+        Returns: undefined
+      }
+      give_test_again: {
+        Args: { note: string; sequence_test_id: string }
+        Returns: undefined
+      }
+      pause_test: {
+        Args: { part: string; part_hold: number; sequence_test_id: string }
         Returns: undefined
       }
       request_skip: {

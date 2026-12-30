@@ -4,11 +4,11 @@ exports[`script.json matches the approved copy 1`] = `
 {
   "adaptations": [
     {
-      "appText": "This number goes with this symbol.",
+      "appText": "That's incorrect. This number goes with this symbol.",
       "basedOn": "Demo lines: 'This number (point to the number inside symbol) goes with this symbol, so I would put it here like this.'",
       "change": "add",
       "id": "SW1",
-      "status": "pending",
+      "status": "approved",
     },
     {
       "appText": "Fill in the numbers",
@@ -17,15 +17,63 @@ exports[`script.json matches the approved copy 1`] = `
       "sourceText": "Write in the numbers",
       "status": "pending",
     },
+    {
+      "appText": "[arrow on the keypad] Please click the numbers on the keypad below to fill them in.",
+      "basedOn": "Administrators' feedback (2026-11-20): add to the directions to use the keypad at the bottom of the screen with the mouse. Wording and arrow from Jeff (2026-12-30).",
+      "change": "add",
+      "id": "SW3",
+      "status": "approved",
+    },
+    {
+      "appText": "Begin.",
+      "basedOn": "Administrators' feedback (2026-11-20): no exclamation marks.",
+      "change": "replace",
+      "id": "SW4",
+      "sourceText": "Begin!",
+      "status": "approved",
+    },
+    {
+      "appText": "Good.",
+      "basedOn": "Administrators' feedback (2026-11-20): say 'Good.' at the end of practice, before the administrator's Continue, not at the start of the test instructions.",
+      "change": "move",
+      "id": "SW5",
+      "status": "approved",
+    },
+    {
+      "appText": "so I would click the corresponding number on the keypad below, like this. [arrow on that number on the keypad, a short pause, then the number fills in]",
+      "basedOn": "Jeff (2026-12-30), following the administrators' request to show clients the keypad: in each of the 3 demo items.",
+      "change": "replace",
+      "id": "SW6",
+      "sourceText": "so I would put it here like this.",
+      "status": "approved",
+    },
+    {
+      "appText": "Please stop after this one.",
+      "basedOn": "Jeff (2026-12-30): 'Stop here.' on its own sounded abrasive.",
+      "change": "replace",
+      "id": "SW7",
+      "sourceText": "Stop here.",
+      "status": "approved",
+    },
+    {
+      "appText": "[arrow on the Finished button] When you have completed this task, click the 'Finished' button. (Recall has no time limit; it ends when the client clicks Finished, once every symbol has an answer.)",
+      "basedOn": "Administrators' feedback (2026-11-20): on recall, put a 'finished' button and add instructions, 'when you have completed this task click the finished button'; no time limit.",
+      "change": "add",
+      "id": "SW8",
+      "status": "approved",
+    },
   ],
   "notes": [
     "Spoken lines are played in order; each line is one audio clip named by its id.",
     "Joining a section's spoken lines with single spaces gives the source wording, minus the adaptations listed below.",
     "An arrow replaces the previous arrow. A highlight stays until the next highlight or until input is enabled.",
-    "Targets: item:N is grid item N (1-81, left to right, top to bottom); key:<symbol> is the number inside that symbol in the key; recall:<symbol> is a recall symbol; key:correct and item:current follow the selected box (the right number in the key, and the box itself); key:all is the whole key row; recall:all is all the recall symbols.",
+    "Targets: finished is the Finished button on the recall screen; item:N is grid item N (1-81, left to right, top to bottom); pad:N is number N on the keypad below the form and pad:all the whole keypad; key:<symbol> is the number inside that symbol in the key; recall:<symbol> is a recall symbol; key:correct and item:current follow the selected box (the right number in the key, and the box itself); key:all is the whole key row; recall:all is all the recall symbols.",
     "The recall form's final colon is spoken as a full stop (punctuation only).",
   ],
-  "scriptVersion": "0.1.0",
+  "screenText": {
+    "finished": "Finished",
+  },
+  "scriptVersion": "0.2.0",
   "sections": {
     "demo": [
       {
@@ -63,9 +111,23 @@ exports[`script.json matches the approved copy 1`] = `
         "type": "action",
       },
       {
+        "adaptation": "SW6",
         "id": "de-06",
-        "text": "goes with this symbol, so I would put it here like this.",
+        "sourceText": "goes with this symbol, so I would put it here like this.",
+        "text": "goes with this symbol, so I would click the corresponding number on the keypad below, like this.",
         "type": "spoken",
+      },
+      {
+        "action": "arrow",
+        "id": "de-06a",
+        "target": "pad:7",
+        "type": "action",
+      },
+      {
+        "action": "pause",
+        "id": "de-06b",
+        "ms": 1000,
+        "type": "action",
       },
       {
         "action": "fill",
@@ -115,9 +177,23 @@ exports[`script.json matches the approved copy 1`] = `
         "type": "action",
       },
       {
+        "adaptation": "SW6",
         "id": "de-13",
-        "text": "goes with this symbol, so I would put it here like this.",
+        "sourceText": "goes with this symbol, so I would put it here like this.",
+        "text": "goes with this symbol, so I would click the corresponding number on the keypad below, like this.",
         "type": "spoken",
+      },
+      {
+        "action": "arrow",
+        "id": "de-13a",
+        "target": "pad:1",
+        "type": "action",
+      },
+      {
+        "action": "pause",
+        "id": "de-13b",
+        "ms": 1000,
+        "type": "action",
       },
       {
         "action": "fill",
@@ -167,9 +243,23 @@ exports[`script.json matches the approved copy 1`] = `
         "type": "action",
       },
       {
+        "adaptation": "SW6",
         "id": "de-20",
-        "text": "so I would put it here like this.",
+        "sourceText": "so I would put it here like this.",
+        "text": "so I would click the corresponding number on the keypad below, like this.",
         "type": "spoken",
+      },
+      {
+        "action": "arrow",
+        "id": "de-20a",
+        "target": "pad:6",
+        "type": "action",
+      },
+      {
+        "action": "pause",
+        "id": "de-20b",
+        "ms": 1000,
+        "type": "action",
       },
       {
         "action": "fill",
@@ -210,13 +300,27 @@ exports[`script.json matches the approved copy 1`] = `
       },
       {
         "action": "arrow",
+        "id": "pr-01b",
+        "target": "pad:all",
+        "type": "action",
+      },
+      {
+        "adaptation": "SW3",
+        "id": "pr-01a",
+        "text": "Please click the numbers on the keypad below to fill them in.",
+        "type": "spoken",
+      },
+      {
+        "action": "arrow",
         "id": "pr-03",
         "target": "item:6",
         "type": "action",
       },
       {
+        "adaptation": "SW7",
         "id": "pr-02",
-        "text": "Stop here.",
+        "sourceText": "Stop here.",
+        "text": "Please stop after this one.",
         "type": "spoken",
       },
       {
@@ -231,7 +335,21 @@ exports[`script.json matches the approved copy 1`] = `
         "type": "action",
       },
     ],
+    "practiceDone": [
+      {
+        "adaptation": "SW5",
+        "id": "pd-01",
+        "text": "Good.",
+        "type": "spoken",
+      },
+    ],
     "practiceFeedback": [
+      {
+        "adaptation": "SW1",
+        "id": "pf-00",
+        "text": "That's incorrect.",
+        "type": "spoken",
+      },
       {
         "action": "clear",
         "id": "pf-01",
@@ -294,6 +412,18 @@ exports[`script.json matches the approved copy 1`] = `
         "type": "spoken",
       },
       {
+        "action": "arrow",
+        "id": "rc-03b",
+        "target": "finished",
+        "type": "action",
+      },
+      {
+        "adaptation": "SW8",
+        "id": "rc-03a",
+        "text": "When you have completed this task, click the 'Finished' button.",
+        "type": "spoken",
+      },
+      {
         "action": "select",
         "id": "rc-04",
         "target": "recall:square",
@@ -302,7 +432,6 @@ exports[`script.json matches the approved copy 1`] = `
       {
         "action": "startTimer",
         "id": "rc-05",
-        "seconds": 60,
         "type": "action",
       },
       {
@@ -312,11 +441,6 @@ exports[`script.json matches the approved copy 1`] = `
       },
     ],
     "test": [
-      {
-        "id": "te-01",
-        "text": "Good.",
-        "type": "spoken",
-      },
       {
         "id": "te-02",
         "text": "Now that you know how to do it, I want you to continue filling in the number that goes with each symbol.",
@@ -360,8 +484,10 @@ exports[`script.json matches the approved copy 1`] = `
         "type": "action",
       },
       {
+        "adaptation": "SW4",
         "id": "te-12",
-        "text": "Begin!",
+        "sourceText": "Begin!",
+        "text": "Begin.",
         "type": "spoken",
       },
       {

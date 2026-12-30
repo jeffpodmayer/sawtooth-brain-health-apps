@@ -1,4 +1,4 @@
-// The signed-in clinician's name and practice, loaded once by the dashboard's top bar and passed to every page.
+// The signed-in administrator's name and practice, loaded once by the dashboard's top bar and passed to every page.
 // null until loaded, or if it couldn't be loaded.
 
 import { useOutletContext } from "react-router";

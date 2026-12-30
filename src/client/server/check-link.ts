@@ -8,6 +8,8 @@ export type LinkDetails = {
   sequenceId: string;
   practiceName: string;
   tests: string[];
+  // Each test's run, sent back with its result (ADR-063).
+  runs: Record<string, number>;
 };
 
 // "notValid" is every refusal, whatever the reason (ADR-037).
@@ -38,6 +40,7 @@ export async function checkLink(token: string): Promise<LinkCheck> {
         sequenceId: body.sequenceId,
         practiceName: body.practiceName,
         tests: body.tests,
+        runs: body.runs ?? {},
       },
     };
   } catch {

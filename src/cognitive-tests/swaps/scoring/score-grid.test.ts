@@ -74,7 +74,7 @@ describe("scoreGrid", () => {
     expect(score.corrections).toBe(2);
   });
 
-  it("keeps the partial score when a clinician stops the test", () => {
+  it("keeps the partial score when an administrator stops the test", () => {
     expect(scoreGrid(correctAnswers(10), 12345)).toEqual({
       status: "stopped",
       timeMs: 12345,

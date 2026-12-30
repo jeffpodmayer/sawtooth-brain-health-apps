@@ -1,4 +1,5 @@
-// Continue, a skip and Discontinue, on the running test's row (roadmap 9.1, ADR-048 to ADR-050, ADR-055).
+// Continue, a skip, Pause and Discontinue, on the running test's row (roadmap 9.1, ADR-048 to ADR-050, ADR-055,
+// ADR-062). After a Pause, Continue reads "Restart Part A": it gives the part again from its instructions.
 // Continue shows only while the test is holding, labeled with the step it starts ("▶ Part A"). A skip (such as
 // Skip Part A) shows only where the test allows it, and asks to confirm (SkipDialog). Discontinue asks for a
 // reason first (StopDialog); the client's tab then answers the stop.
@@ -21,6 +22,10 @@ type Props = {
   // The test's skip that fits where it is now, or null (ADR-055).
   skip: { key: string; label: string; whileReleased: number[]; toHold: number; explanation: string } | null;
   holdsReleased: number; // sent with a skip, so the database can check it's still the right moment
+  // The part that can be paused right now, from the test's restarts, or null (ADR-062).
+  pause: { key: string; label: string; hold: number } | null;
+  paused: boolean; // a Pause is waiting for its Restart
+  restartCount: number; // parts paused so far, so a Restart after a Pause counts as a new click
   onChanged: () => void; // re-reads the visits
 };
 
@@ -34,19 +39,29 @@ function RunningTestControls({
   reasonHints,
   skip,
   holdsReleased,
+  pause,
+  paused,
+  restartCount,
   onChanged,
 }: Props) {
   const [stopOpen, setStopOpen] = useState(false);
   const [skipOpen, setSkipOpen] = useState(false);
-  // The step Continue was clicked for. Until the button goes away (or the next step's appears), it stays as it
-  // is but faded and disabled, so its label doesn't flicker while the change reaches the server and the page.
-  const [continuedStep, setContinuedStep] = useState<string | null | undefined>(undefined);
-  const continuing = holding && continuedStep === nextStep;
+  const [pauseOpen, setPauseOpen] = useState(false);
+  // The step Continue was clicked for, with the restart count then. Until the button goes away (or the next
+  // step's appears), it stays as it is but faded and disabled, so its label doesn't flicker while the change
+  // reaches the server and the page. After a Pause the same step comes back with a higher restart count, so its
+  // Restart isn't mistaken for the Continue already clicked (ADR-062). It's forgotten once the test stops holding.
+  const stepKey = `${nextStep}|${restartCount}`;
+  const [continuedStep, setContinuedStep] = useState<string | undefined>(undefined);
+  if (!holding && continuedStep !== undefined) {
+    setContinuedStep(undefined);
+  }
+  const continuing = holding && continuedStep === stepKey;
   const [continueError, setContinueError] = useState(false);
 
   // Clicking twice is harmless: the database releases only holds the client has reached.
   async function handleContinue() {
-    setContinuedStep(nextStep);
+    setContinuedStep(stepKey);
     setContinueError(false);
     const { error } = await supabase.rpc("continue_test", { sequence_test_id: sequenceTestId });
     if (error) {
@@ -68,6 +83,20 @@ function RunningTestControls({
       to_hold: skip.toHold,
     });
     if (error) return "Couldn't skip. Check your internet connection and try again.";
+    onChanged();
+    return null;
+  }
+
+  // The database checks the part is still running, so a Pause that comes after the part finished changes nothing.
+  async function pausePart(): Promise<string | null> {
+    if (!pause) return null;
+    const { error } = await supabase.rpc("pause_test", {
+      sequence_test_id: sequenceTestId,
+      part: pause.key,
+      part_hold: pause.hold,
+    });
+    if (error?.code === "P0002") return "This part has already finished. Reload the page to see where it stands.";
+    if (error) return "Couldn't pause. Check your internet connection and try again.";
     onChanged();
     return null;
   }
@@ -94,14 +123,24 @@ function RunningTestControls({
           onClick={handleContinue}
           disabled={continuing}
           aria-busy={continuing}
-          // Heard as "Continue to Part A"; seen as "▶ Part A".
-          aria-label={nextStep ? `Continue to ${nextStep}` : undefined}
+          // Heard as "Continue to Part A"; seen as "▶ Part A". After a Pause, "Restart Part A".
+          aria-label={nextStep && !paused ? `Continue to ${nextStep}` : undefined}
           className={buttonClass("primary", "small")}
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 fill-current">
             <path d="M7 4.5v15l12-7.5z" />
           </svg>
-          {nextStep ?? "Continue"}
+          {paused ? `Restart ${nextStep ?? ""}`.trim() : (nextStep ?? "Continue")}
+        </button>
+      )}
+      {pause && (
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => setPauseOpen(true)}
+          className={buttonClass("secondary", "small")}
+        >
+          Pause
         </button>
       )}
       {skip && (
@@ -131,6 +170,18 @@ function RunningTestControls({
           confirmLabel={skip.label}
           onConfirm={skipStep}
           onClosed={() => setSkipOpen(false)}
+        />
+      )}
+      {pause && (
+        <SkipDialog
+          open={pauseOpen}
+          title={`Pause ${pause.label}?`}
+          subtitle={`${testName} · ${subtitle}`}
+          explanation={`The client's screen stops at once and shows the wait screen. This attempt at ${pause.label} is thrown away, and nothing from it is saved. When you're ready, click Restart ${pause.label} to give it again from its instructions.`}
+          confirmLabel="Pause"
+          busyLabel="Pausing…"
+          onConfirm={pausePart}
+          onClosed={() => setPauseOpen(false)}
         />
       )}
       <StopDialog

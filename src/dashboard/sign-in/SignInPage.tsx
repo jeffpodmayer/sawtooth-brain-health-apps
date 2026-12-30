@@ -1,4 +1,4 @@
-// Clinicians sign in with email and password (ADR-043), restyled at 8.9. Accounts are made by Jeff, never here.
+// Administrators sign in with email and password (ADR-043), restyled at 8.9. Accounts are made by Jeff, never here.
 
 import { useState, type SubmitEvent } from "react";
 import { Navigate } from "react-router";

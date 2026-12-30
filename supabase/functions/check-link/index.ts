@@ -45,7 +45,7 @@ export default {
     // A reopened link carries on from the first one.
     const { data: tests, error: testsError } = await ctx.supabaseAdmin
       .from("sequence_tests")
-      .select("id, test_id")
+      .select("id, test_id, run")
       .eq("sequence_id", sequence.id)
       .eq("status", "pending")
       .order("position");
@@ -65,6 +65,7 @@ export default {
           timed_part_started_at: null,
           skip_requested: null,
           live_scores: null,
+          paused_at: null,
         })
         .eq("id", tests[0].id)
         .eq("status", "pending")
@@ -76,6 +77,9 @@ export default {
       sequenceId: sequence.id,
       practiceName: sequence.practices.name,
       tests: tests.map((test) => test.test_id),
+      // Each test's run (ADR-063): the tab sends it back with its result, so a save from before a Give again
+      // can't land on the test given again.
+      runs: Object.fromEntries(tests.map((test) => [test.test_id, test.run])),
     });
   }),
 };

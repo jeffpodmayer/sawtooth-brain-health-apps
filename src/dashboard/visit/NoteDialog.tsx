@@ -115,7 +115,7 @@ function NoteDialog(props: Props) {
                 <rect x="5" y="11" width="14" height="10" rx="2" />
                 <path d="M8 11V8a4 4 0 0 1 8 0v3" />
               </svg>
-              Only clinicians see notes. Don't include the client's name or other identifying details.
+              Only administrators see notes. Don't include the client's name or other identifying details.
             </p>
             {error && (
               <p role="alert" className="mt-3">
@@ -156,7 +156,7 @@ function NoteDialog(props: Props) {
               <h2 id={titleId} className="text-3xl font-semibold">
                 Delete this note?
               </h2>
-              <p className="mt-1 text-base text-ink-muted">{subtitle}. Other clinicians will no longer see it.</p>
+              <p className="mt-1 text-base text-ink-muted">{subtitle}. Other administrators will no longer see it.</p>
             </div>
           </div>
           <div className={dialogBodyClass}>

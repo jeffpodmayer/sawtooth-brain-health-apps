@@ -1,12 +1,11 @@
 // Runs all four pages in order, then hands the result to the shared layer. Each page's instructions
 // play first, with their arrows (SPEC: Voice and arrows). Correct clicks draw lines; wrong clicks
-// get the full error response (SPEC: Errors). At the hold before the next page, a finished sample stays
-// on screen until the clinician's Continue (ADR-050); after Part A, the break screen shows instead.
+// get the full error response (SPEC: Errors). At the hold before each page, the wait screen shows until
+// the administrator's Continue (ADR-050, ADR-059).
 // Shows a message instead if the screen is too small.
 
 import { useEffect, useReducer, useRef, useState } from "react";
 import { withAudioLog } from "../../shared/audio-log";
-import BreakScreen from "../../shared/screens/BreakScreen";
 import { createAudioPlayer, readyInTime } from "../../shared/audio-player";
 import { browserFrom } from "../../shared/browser-info";
 import { elapsedClock, realClock } from "../../shared/clock";
@@ -18,34 +17,41 @@ import { buildSheet } from "./sheet/build-sheet";
 import { findCircleAt } from "./screen/find-circle";
 import { judgeClick, type ClickOutcome } from "./scoring/judge-click";
 import { expectedOrder } from "./scoring/order";
-import { canSkipPartA, nextFlow, pages, startFlow } from "./scoring/page-flow";
+import { canSkipPartA, nextFlow, pages, partToRestart, startFlow } from "./scoring/page-flow";
 import { pageLayouts, type Point } from "./screen/page-layouts";
+import { sampleCueId } from "./screen/sample-cue";
 import type { LoggedClick } from "./scoring/score-part";
 import { scoreTest, sectionScores, type SkipPoint, type StopPoint } from "./scoring/score-test";
 import { isScreenLargeEnough, pageScale } from "./screen/screen-check";
 import script from "./script.json";
 import { testId, testVersion } from "./test-info";
 import { timeLimitMs } from "./scoring/time-limits";
-import TrailPage, { type WrongLine } from "./screen/TrailPage";
+import TrailPage, { type DemoStep, type WrongLine } from "./screen/TrailPage";
+import WaitScreen from "../../shared/screens/WaitScreen";
 
 const arrowHoldMs = 1500;
 const pagePauseMs = 1500;
+// The samples' demonstration (W6): how long the arrow between two circles shows before its line draws,
+// and how long the line takes to draw (the draw-line animation in index.css).
+const demoArrowMs = 800;
+const demoDrawMs = 600;
 const sections = checkScript(script).sections;
 const errorLines = sections.error;
+const sampleErrorLines = sections.sampleError;
 const spokenLines = Object.values(sections)
   .flat()
   .filter((line): line is SpokenLine => line.type === "spoken");
 
-// In this test's script.json, an arrow line also names the circle it points to.
+// In this test's script.json, an arrow line also names the circle it points to; an arrowBetween or
+// demoLine line names the circle it starts from too; a pause line says how long.
 type ArrowLine = ActionLine & { target: string };
+type BetweenLine = ArrowLine & { from: string };
+type PauseLine = ActionLine & { ms: number };
 
 // A logged click as saved in rawData. Scoring reads only the LoggedClick fields.
 type RecordedClick = LoggedClick & Point & { outcome: ClickOutcome };
 
 type TooSmallEntry = { part: "partA" | "partB"; startedMs: number; endedMs: number | null };
-
-// A finished page as it stood, kept on screen at the hold before the next page (ADR-048).
-type HeldPage = { layout: (typeof pageLayouts)[keyof typeof pageLayouts]; connected: readonly string[]; wrongLines: readonly WrongLine[] };
 
 // Time on the page's running clock: a timed part's from the end of "Begin.", or a sample's from when its clicks
 // were allowed. Null when no clock is running (instructions, pauses and holds).
@@ -85,9 +91,28 @@ function TrailMaking({
   const [connected, setConnected] = useState<readonly string[]>([]);
   const [wrongLines, setWrongLines] = useState<readonly WrongLine[]>([]);
   const [arrowOn, setArrowOn] = useState<string | null>(null);
+  const [arrowBetweenOn, setArrowBetweenOn] = useState<DemoStep | null>(null);
+  const [demoLines, setDemoLines] = useState<readonly DemoStep[]>([]);
   const [lastWrong, setLastWrong] = useState<string | null>(null);
-  const [heldPage, setHeldPage] = useState<HeldPage | null>(null);
+  // A new page starts blank, before it's ever drawn. Without this, Skip Part A would carry Sample A's or Part A's
+  // lines and arrows onto Sample B, whose layout has no circle 5 and up, and the page would fail to draw.
+  // A Pause (the released count dropping, ADR-062) clears it the same way, since the part may stay on this page.
+  const [marksPageIndex, setMarksPageIndex] = useState(pageIndex);
+  const [marksReleased, setMarksReleased] = useState(holdsReleased);
+  if (marksPageIndex !== pageIndex || marksReleased !== holdsReleased) {
+    setMarksPageIndex(pageIndex);
+    setMarksReleased(holdsReleased);
+    setConnected([]);
+    setWrongLines([]);
+    setArrowOn(null);
+    setArrowBetweenOn(null);
+    setDemoLines([]);
+    setLastWrong(null);
+  }
   const correcting = useRef(false);
+  // Each error response gets a number. A correct click, a stop, a skip or leaving the test moves it on, so a
+  // response that's waiting (the sample cue's pause) knows to say nothing more.
+  const correctionRun = useRef(0);
   const timerStartedAt = useRef<number | null>(null);
   // When the current sample's clicks were allowed: its clock, for sample scores (no time limit).
   const sampleStartedAt = useRef<number | null>(null);
@@ -103,6 +128,11 @@ function TrailMaking({
   const tooSmallLog = useRef<TooSmallEntry[]>([]);
   const stopPoint = useRef<StopPoint | null>(null);
   const skipPoint = useRef<SkipPoint | null>(null);
+  // Each Pause that sent a timed part back to its wait (ADR-062), on the test's clock. The attempt itself isn't kept.
+  const restarts = useRef<{ part: "partA" | "partB"; atMs: number }[]>([]);
+  const releasedBefore = useRef(holdsReleased);
+  // The part a Pause threw away, until Continue gives it again: a stop meanwhile finds it not given.
+  const pausedPart = useRef<"partA" | "partB" | null>(null);
 
   const layout = pageLayouts[pages[pageIndex]];
   const order = expectedOrder[pages[pageIndex]];
@@ -138,15 +168,49 @@ function TrailMaking({
     const lines = sections[pages[pageIndex]];
     let cancelled = false;
     let holdTimer: number | undefined;
+    const waitTimers: number[] = [];
 
+    // A wait the script's next line holds for. Cleared with the effect, so a stop or skip ends it.
+    function wait(ms: number) {
+      return new Promise<void>((resolve) => {
+        waitTimers.push(window.setTimeout(resolve, ms));
+      });
+    }
+
+    // The demonstration lines go too, so the client draws every line of the sample themselves.
     function enableClicks() {
       setArrowOn(null);
+      setArrowBetweenOn(null);
+      setDemoLines([]);
       dispatchFlow("clicksEnabled");
     }
 
     function handleAction(line: ActionLine) {
       if (line.action === "arrow") {
+        setArrowBetweenOn(null);
         setArrowOn((line as ArrowLine).target);
+      }
+
+      if (line.action === "arrowBetween") {
+        const { from, target } = line as BetweenLine;
+        setArrowOn(null);
+        setArrowBetweenOn({ from, to: target });
+      }
+
+      // The arrow shows for a moment, then gives way to the line drawing itself along it.
+      if (line.action === "demoLine") {
+        const { from, target } = line as BetweenLine;
+
+        return wait(demoArrowMs).then(() => {
+          if (cancelled) return;
+          setArrowBetweenOn(null);
+          setDemoLines((current) => [...current, { from, to: target }]);
+          return wait(demoDrawMs);
+        });
+      }
+
+      if (line.action === "pause") {
+        return wait((line as PauseLine).ms);
       }
 
       if (line.action === "startTimer") {
@@ -174,9 +238,11 @@ function TrailMaking({
       }
 
       if (!cancelled) {
-        // A fresh page. Normally the pause after the last page cleared it already; after Skip Part A,
-        // Sample A's lines are still here (ADR-055).
+        // A fresh page. Normally the pause after the last page or Skip Part A cleared it already; this
+        // also covers instructions starting again after the screen was too small.
         setArrowOn(null);
+        setArrowBetweenOn(null);
+        setDemoLines([]);
         setConnected([]);
         setWrongLines([]);
         setLastWrong(null);
@@ -189,6 +255,7 @@ function TrailMaking({
     return () => {
       cancelled = true;
       window.clearTimeout(holdTimer);
+      waitTimers.forEach((timer) => window.clearTimeout(timer));
       player.stop();
     };
   }, [player, pageIndex, screenOk, phase, onLoadFailed]);
@@ -233,9 +300,9 @@ function TrailMaking({
   }, [hold, onHoldReached]);
 
   // Skip Part A: notes where it found the test, keeps the page as it stood if the client was working on it,
-  // and goes to the wait before Sample B, which shows the break screen like the wait after Part A. During the
+  // and goes to the wait before Sample B, which shows the wait screen like every other hold. During the
   // timed Part A, what was done is kept as a stop with code 996; earlier, Part A is not given (996).
-  // The page's lines are cleared when Sample B's instructions start.
+  // The page is cleared by the reset on a new page, above.
   useEffect(() => {
     if (!skipPending) {
       return;
@@ -249,14 +316,42 @@ function TrailMaking({
     }
 
     player.stop();
+    endCorrection();
     dispatchFlow("skipped");
     // The skip settles Sample A and Part A, so their rows fill on the dashboard straight away (ADR-058).
     onSectionScored(sectionScores(clickLogs.current, "partA", skipPoint.current));
   }, [skipPending, page, phase, timedPart, layout, connected, wrongLines, player, onSectionScored]);
 
+  // Pause (ADR-062): the released count drops, from a timed part to the wait before it. The part's attempt is
+  // thrown away (its clicks, sheet, clock and any too-small notes), the voice and any error response stop, and
+  // the test goes back to that wait, which reports the hold again. Continue then gives the part from its
+  // instructions. The finished sample is kept.
+  useEffect(() => {
+    const dropped = holdsReleased < releasedBefore.current;
+    releasedBefore.current = holdsReleased;
+    const part = partToRestart({ pageIndex, phase });
+
+    // A stop that arrived with the Pause still finds the part thrown away (the stop effect, below, reads pausedPart).
+    if (!dropped || part === null) {
+      return;
+    }
+
+    player.stop();
+    endCorrection();
+    pausedPart.current = part;
+    clickLogs.current[part] = [];
+    delete sheets.current[part];
+    delete screens.current[part];
+    timerStartedAt.current = null;
+    tooSmallLog.current = tooSmallLog.current.filter((entry) => entry.part !== part);
+    restarts.current.push({ part, atMs: testClock.now() });
+    dispatchFlow("restarted");
+  }, [holdsReleased, pageIndex, phase, player, testClock]);
+
   // Continue: starts the held page's instructions.
   useEffect(() => {
     if (hold !== null && holdsReleased >= hold && !skipPending) {
+      pausedPart.current = null;
       dispatchFlow("released");
     }
   }, [hold, holdsReleased, skipPending]);
@@ -301,7 +396,7 @@ function TrailMaking({
     }
   }, [phase, page, onSectionScored]);
 
-  // A clinician's stop. Notes where the test was and keeps the sheet as it stood, then ends the
+  // An administrator's stop. Notes where the test was and keeps the sheet as it stood, then ends the
   // test. Moving to "done" turns clicks off, clears the timers and hands over the result.
   useEffect(() => {
     if (!stopRequested || phase === "done") {
@@ -310,26 +405,31 @@ function TrailMaking({
 
     const stoppedAtMs = runningClockMs(timedPart, phase, timerStartedAt.current, sampleStartedAt.current);
 
-    stopPoint.current = { page, phase, stoppedAtMs };
+    // A part a Pause threw away is not given: the stop finds it at its wait, with nothing kept (ADR-062).
+    if (pausedPart.current !== null) {
+      stopPoint.current = { page: pausedPart.current, phase: "waiting", stoppedAtMs: null };
+    } else {
+      stopPoint.current = { page, phase, stoppedAtMs };
 
-    // The page as it stood, if the client was working on it: a timed part or a sample.
-    if (phase === "practice" || phase === "test") {
-      sheets.current[page] = buildSheet(layout, connected, wrongLines);
+      // The page as it stood, if the client was working on it: a timed part or a sample.
+      if (phase === "practice" || phase === "test") {
+        sheets.current[page] = buildSheet(layout, connected, wrongLines);
+      }
     }
 
     player.stop();
+    endCorrection();
     dispatchFlow("stopped");
   }, [stopRequested, phase, page, timedPart, layout, connected, wrongLines, player]);
 
   // Leaves a finished page on screen for a moment, then clears it and moves to the hold before the
-  // next one, which shows the finished page as it stood until Continue.
+  // next one, which shows the wait screen until Continue.
   useEffect(() => {
     if (phase !== "finished") {
       return;
     }
 
     const pauseTimer = window.setTimeout(() => {
-      setHeldPage({ layout, connected, wrongLines });
       setConnected([]);
       setWrongLines([]);
       setArrowOn(null);
@@ -338,7 +438,15 @@ function TrailMaking({
     }, pagePauseMs);
 
     return () => window.clearTimeout(pauseTimer);
-  }, [phase, layout, connected, wrongLines]);
+  }, [phase]);
+
+  // Leaving the test ends any error response still waiting.
+  useEffect(() => {
+    const runs = correctionRun;
+    return () => {
+      runs.current += 1;
+    };
+  }, []);
 
   // Hands the result to the shared layer. The ref keeps it to once, even if the parent redraws.
   useEffect(() => {
@@ -363,22 +471,40 @@ function TrailMaking({
         browser: browserFrom(navigator.userAgent),
         focus: [...focusLog.current],
         tooSmall: tooSmallLog.current,
+        restarts: restarts.current,
       },
       sheets: sheets.current,
     });
   }, [phase, onComplete, player, sequenceId, startedAt]);
 
-  // Plays the script's error section. A correct click stops the voice, which ends this early.
-  async function speakCorrection(arrowTarget: string) {
+  // Stops the error response where it is.
+  function endCorrection() {
+    correctionRun.current += 1;
+    correcting.current = false;
+  }
+
+  // Plays the error response: on a sample, once a circle has been reached, the cue for it ("You were at number 3.
+  // What is the next number?"), a pause, then "Please start here and continue." (W7); otherwise the script's
+  // error section. A correct click stops the voice and ends it early.
+  async function speakCorrection(arrowTarget: string, cueId: string | null) {
+    correctionRun.current += 1;
+    const run = correctionRun.current;
+    const stillCurrent = () => correctionRun.current === run;
+    const voice = { play: (id: string) => (stillCurrent() ? player.play(id) : Promise.resolve(false)) };
     correcting.current = true;
 
-    await runScript(errorLines, player, (line) => {
-      if (line.action === "arrow") {
-        setArrowOn(arrowTarget);
+    await runScript(cueId === null ? errorLines : sampleErrorLines, voice, (line) => {
+      if (!stillCurrent()) return;
+      if (line.action === "arrow") setArrowOn(arrowTarget);
+      if (line.action === "cue" && cueId !== null) return voice.play(cueId);
+      if (line.action === "pause") {
+        return new Promise<void>((resolve) => window.setTimeout(resolve, (line as PauseLine).ms));
       }
     });
 
-    correcting.current = false;
+    if (stillCurrent()) {
+      correcting.current = false;
+    }
   }
 
   function handlePress({ x, y }: Point) {
@@ -403,6 +529,7 @@ function TrailMaking({
 
     if (outcome === "correct") {
       player.stop();
+      endCorrection();
       setArrowOn(null);
       setLastWrong(null);
       const nowConnected = [...connected, circle];
@@ -421,7 +548,7 @@ function TrailMaking({
       }
 
       if (!correcting.current) {
-        speakCorrection(lastCorrect ?? order[0]);
+        speakCorrection(lastCorrect ?? order[0], sampleCueId(page, lastCorrect));
       }
     }
   }
@@ -430,32 +557,27 @@ function TrailMaking({
     return (
       <main className="flex h-screen flex-col items-center justify-center gap-4 p-8 text-center">
         <h1 className="text-4xl font-bold">This screen is too small for the test.</h1>
-        <p>Please tell your clinician.</p>
+        <p>Please tell your administrator.</p>
       </main>
     );
   }
 
-  // A hold right after a timed part (before Sample B) shows the break screen, not the finished part.
-  const afterTimedPart = phase === "waiting" && (pages[pageIndex - 1] === "partA" || pages[pageIndex - 1] === "partB");
-
-  if (afterTimedPart) {
-    return <BreakScreen />;
-  }
-
-  if (phase === "waiting" && heldPage !== null) {
-    return (
-      <TrailPage
-        layout={heldPage.layout}
-        connected={heldPage.connected}
-        wrongLines={heldPage.wrongLines}
-        arrowOn={null}
-        onPress={handlePress}
-      />
-    );
+  // Every hold shows the wait screen, never the finished page (ADR-059).
+  if (phase === "waiting") {
+    return <WaitScreen />;
   }
 
   return (
-    <TrailPage layout={layout} connected={connected} wrongLines={wrongLines} arrowOn={arrowOn} onPress={handlePress} />
+    <TrailPage
+      layout={layout}
+      connected={connected}
+      wrongLines={wrongLines}
+      arrowOn={arrowOn}
+      arrowBetweenOn={arrowBetweenOn}
+      demoLines={demoLines}
+      clickable={phase === "practice" || phase === "test"}
+      onPress={handlePress}
+    />
   );
 }
 

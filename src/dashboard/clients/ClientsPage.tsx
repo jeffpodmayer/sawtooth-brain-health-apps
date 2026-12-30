@@ -1,5 +1,5 @@
 // Clients list (roadmap 8.3, redesigned at 8.9): newest first, with a search by client ID.
-// New clients are added in Generate Test Sequence (8.4). Reads go through RLS, so a clinician
+// New clients are added in Generate Test Sequence (8.4). Reads go through RLS, so an administrator
 // only ever sees their own practice.
 
 import { useEffect, useState } from "react";
@@ -132,7 +132,7 @@ function ClientsPage() {
 
           {/* Announced to screen readers as the search narrows the list. */}
           <p aria-live="polite" className="mt-4 text-base text-ink-muted">
-            Showing {shown.length} of {clients.length} {clients.length === 1 ? "client" : "clients"}. All clinicians at
+            Showing {shown.length} of {clients.length} {clients.length === 1 ? "client" : "clients"}. All administrators at
             the practice see all clients.
           </p>
         </>

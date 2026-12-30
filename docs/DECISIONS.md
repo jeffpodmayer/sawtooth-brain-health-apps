@@ -42,11 +42,11 @@ means building logins, APIs, uploads and deploys, and maintaining a server alone
 
 **Decision:**
 
-- Supabase for clinician logins, Postgres, Storage, real-time and Edge Functions (Deno).
+- Supabase for administrator logins, Postgres, Storage, real-time and Edge Functions (Deno).
 - The secret database key lives only in Edge Function secrets.
 - Clients never log in and never query tables directly. Link checks, saving
   results and status checks go through Edge Functions, checked by link token.
-- Clinicians read and write through row-level security.
+- Administrators read and write through row-level security.
 - Every database change is a migration file (Supabase CLI).
 
 **Consequences:**
@@ -65,7 +65,7 @@ cheap now and painful to add later.
 **Decision:**
 
 - A `practices` table, and `practice_id` on every table, with RLS keeping practices apart.
-- Each clinician belongs to one practice and sees all of its clients, never another's.
+- Each administrator belongs to one practice and sees all of its clients, never another's.
 - Client codes are unique within a practice; link tokens are unique across the app.
 - Storage files go under `<practice_id>/`, with matching storage rules.
 - The practice name on client screens comes from practice settings.
@@ -73,7 +73,7 @@ cheap now and painful to add later.
 
 **Consequences:**
 
-- Nothing changes for Sawtooth's clinicians today.
+- Nothing changes for Sawtooth's administrators today.
 - Not built yet: practice sign-up, admin roles, billing, per-practice branding.
 - A larger rollout will likely need HIPAA compliance, which costs much more on Supabase.
 
@@ -81,7 +81,7 @@ cheap now and painful to add later.
 
 - **Status:** Accepted · **Date:** 2026-11-05 (custom domain 2026-11-06)
 
-**Context:** Jeff wants to practice a real setup, and clinicians need somewhere
+**Context:** Jeff wants to practice a real setup, and administrators need somewhere
 to try the app without real data.
 
 **Decision:**
@@ -111,8 +111,8 @@ to try the app without real data.
 
 - Clients use their own computer at home, with a mouse or trackpad. No tablets,
   no stylus, no drawing: clients click.
-- A clinician watches over a video call in a different browser tab. No screen sharing.
-- The app reads all instructions aloud; the clinician doesn't.
+- An administrator watches over a video call in a different browser tab. No screen sharing.
+- The app reads all instructions aloud; the administrator doesn't.
 - Tests run full screen in Chrome, Edge, Safari and Firefox.
 - English only for now. Clients are mostly older adults.
 
@@ -141,7 +141,7 @@ differs between computers, or paraphrased wording, would make results less compa
 - Howler.js plays them; a clip ending triggers the next step.
 - Pronunciation hints change audio only.
 - Free plan during development; one paid Starter month for the final audio;
-  a clinician listens to every final clip.
+  an administrator listens to every final clip.
 
 **Consequences:**
 
@@ -162,7 +162,7 @@ A scoring mistake changes a clinical result without anyone noticing.
 - Unit tests (Vitest) are written first, from each test's SPEC.md.
 - Anything measured uses `performance.now()`, never `Date.now()`.
 - Scores are calculated in the browser and checked again on the server from the raw log.
-- The app reports raw scores only. Clinicians compare them to norms outside the app.
+- The app reports raw scores only. Administrators compare them to norms outside the app.
 - Every result stores the test version.
 
 **Consequences:**
@@ -172,9 +172,9 @@ A scoring mistake changes a clinical result without anyone noticing.
 
 ## ADR-008: What's stored, and what isn't
 
-- **Status:** Accepted · **Date:** 2026-11-05 (client history 2026-11-06)
+- **Status:** Accepted · **Date:** 2026-11-05 (client history 2026-11-06) · A finished result can be replaced by Give again (ADR-063)
 
-**Context:** Clinicians need a client's full history and enough detail to look
+**Context:** Administrators need a client's full history and enough detail to look
 back at a test. The app handles health information and should hold as little
 identifying data as possible.
 
@@ -186,9 +186,9 @@ identifying data as possible.
 - For each completed or stopped test: scores, test version, screen size, the full
   click/answer log and the sheet as an SVG (errors and corrections marked).
 - A stopped test keeps its partial score and sheet.
-- Clinicians can add notes to each test; notes and actions record which clinician.
+- Administrators can add notes to each test; notes and actions record which administrator.
 - No names, demographics (age, education, sex) or other identifying details.
-  Client codes link to the clinicians' own records system.
+  Client codes link to the administrators' own records system.
 - One form per test for now; no alternate forms.
 
 **Consequences:**
@@ -197,11 +197,11 @@ identifying data as possible.
 - Downloads are CSV (one row per test) and SVG sheets. PNG/PDF are deferred.
 - Whether this data still counts as protected health information is a legal question (see the launch checklist).
 
-## ADR-009: Only clinicians end a test
+## ADR-009: Only administrators end a test
 
-- **Status:** Accepted · **Date:** 2026-11-06 · Live state and control placement changed by ADR-048 · Break screen's Continue removed by ADR-050
+- **Status:** Accepted · **Date:** 2026-11-06 · Live state and control placement changed by ADR-048 · Break screen's Continue removed by ADR-050 · Break screen replaced by the wait screen (ADR-059) · Exception for SWAPS recall's Finished button (ADR-060)
 
-**Context:** A client who gives up mid-test should be stopped by the clinician
+**Context:** A client who gives up mid-test should be stopped by the administrator
 watching, not by a button that could be clicked by accident or used to skip.
 
 **Decision:**
@@ -211,7 +211,7 @@ watching, not by a button that could be clicked by accident or used to skip.
   with a reason: Gave up or Interrupted (more can be added).
 - The stop reaches the client's tab by Supabase real-time, with a status check
   every few seconds as a fallback for networks that block real-time.
-- Between tests, a break screen lets clinician and client talk; the client clicks to continue.
+- Between tests, a break screen lets administrator and client talk; the client clicks to continue.
 - No live progress view on the dashboard.
 
 **Consequences:**
@@ -228,13 +228,13 @@ watching, not by a button that could be clicked by accident or used to skip.
 **Decision:**
 
 - **SWAPS replaces SDMT** (2026-11-04). SWAPS is published as a free alternative
-  with norms for ages 50+; the clinicians report the author's permission to digitize it.
+  with norms for ages 50+; the administrators report the author's permission to digitize it.
   The screens use the real Form A layout and symbols.
 - **Trail Making follows the page layout closely, not exactly** (2026-11-06):
   circles placed approximately as on the PDFs, portrait, by eye from the scans.
   No precise measuring. (Earlier: exact layout, which reversed a plan to use original layouts.)
 - **Practice failure differs for now:** Trail Making ends automatically after
-  three failed practice tries; in SWAPS the clinician decides. Revisit after the first real test.
+  three failed practice tries; in SWAPS the administrator decides. Revisit after the first real test.
 
 **Consequences:**
 
@@ -255,7 +255,7 @@ having to rebuild later.
   the stop button with real-time, CSV and sheet downloads, two environments and the custom domain.
 - Deferred, with when to add them back:
   - TanStack Query + Table: when the result list gets long.
-  - PNG/PDF sheets: if clinicians need images for their records system.
+  - PNG/PDF sheets: if administrators need images for their records system.
   - Playwright + GitHub Actions: after the pilot, before adding more tests (test by hand until then).
   - Sentry: when clients test without Jeff watching.
 
@@ -283,7 +283,7 @@ But changing a timed test to help someone can change what it measures.
 
 **Consequences:**
 
-- Some clients may struggle inside a test; that's for the clinician to judge, not the app.
+- Some clients may struggle inside a test; that's for the administrator to judge, not the app.
 - Trail Making circles are generous click targets, but the layout stays as on paper.
 
 ## ADR-013: Public GitHub repo
@@ -395,7 +395,7 @@ region can't be changed later.
 - Upgrading production never changes development's cost.
 - Free projects pause after about a week without use. Restore them from the
   dashboard; no data is lost.
-- Team members (e.g. clinicians in 8.2) are added per organization, so
+- Team members (e.g. administrators in 8.2) are added per organization, so
   access to each environment is separate.
 
 ## ADR-018: Cloudflare Pages setup
@@ -438,7 +438,7 @@ but not who is let in or how it's set up. Pages previews are public by default.
   for now. Visitors sign in with a one-time code sent by email.
 - Zero Trust is on the Free plan (up to 50 users). The team name,
   `sawtooth-assessments-pages`, was set automatically.
-- Clinicians' emails are added to the policy at roadmap 5.12, not before.
+- Administrators' emails are added to the policy at roadmap 5.12, not before.
 
 **Consequences:**
 
@@ -493,13 +493,13 @@ by anyone. The dashboard's automatic RLS setting may differ between projects
   each table needs its policy (2.7) before the app uses it.
 - RLS doesn't depend on a dashboard setting; the migrations are the record.
 
-## ADR-022: Clinician accounts, deletes and development data
+## ADR-022: Administrator accounts, deletes and development data
 
 - **Status:** Accepted · **Date:** 2026-11-07
 
 **Context:** Supabase manages logins in `auth.users`, which the app shouldn't
 change and the browser can't read. Notes and stop actions (2.6, 9.1) will
-record which clinician acted, so that link must never break. ADR-002 says every
+record which administrator acted, so that link must never break. ADR-002 says every
 database change is a migration, but development also needs a few rows to test with.
 
 **Decision:**
@@ -508,8 +508,8 @@ database change is a migration, but development also needs a few rows to test wi
   `auth.users` id), `practice_id`, `display_name` and `created_at`. No role or
   admin flag yet; no copy of the email.
 - Foreign keys block deletes (`on delete restrict`): a login can't be deleted
-  while its clinician row exists, and a practice can't be deleted while it has
-  clinicians. To remove someone's access, ban their login in Supabase.
+  while its administrator row exists, and a practice can't be deleted while it has
+  administrators. To remove someone's access, ban their login in Supabase.
 - Foreign key columns get an index (Postgres doesn't add one), named
   `<table>_<column>_idx`.
 - Structure changes are always migrations. Development-only rows may be added
@@ -520,8 +520,8 @@ database change is a migration, but development also needs a few rows to test wi
 
 **Consequences:**
 
-- "Who did this" always points to a real clinician, even after they leave.
-- Removing a clinician completely needs a deliberate cleanup, never one click.
+- "Who did this" always points to a real administrator, even after they leave.
+- Removing an administrator completely needs a deliberate cleanup, never one click.
 - Rows added in development by hand are recreated by the seed file in 2.9.
 
 ## ADR-023: Foreign keys stay inside one practice
@@ -567,7 +567,7 @@ needs to know which tests to run, in what order, before any result exists.
 - `screen_width` and `screen_height` (CSS pixels, full screen) are their own
   columns, filled by the shared layer, not the test. The plug-in contract is unchanged.
 - A check requires all result fields when the test ran, and none when it didn't.
-- A stopped test must have `stop_reason` and `stopped_by` (a clinician in the
+- A stopped test must have `stop_reason` and `stopped_by` (an administrator in the
   same practice). Reasons: `gave_up`, `interrupted`, `unable_to_complete`
   (the last added to ADR-009's list).
 - The row points at `enabled_tests`, so a practice can only be given tests it
@@ -578,21 +578,21 @@ needs to know which tests to run, in what order, before any result exists.
 - A second result for the same test (e.g. a retake after reopening a link,
   roadmap 7.1) would need a new migration.
 - The Trail Making SPEC's stop reason "Alphabet check not passed (997)" is not
-  allowed yet. Add it by migration once the clinicians confirm the alphabet
+  allowed yet. Add it by migration once the administrators confirm the alphabet
   pre-test plan (by roadmap 9.1 at the latest).
 - Why a whole sequence was discontinued belongs on `sequences` (roadmap 9.1).
 
-## ADR-025: Clinician notes can be edited, without history
+## ADR-025: Administrator notes can be edited, without history
 
 - **Status:** Accepted · **Date:** 2026-11-08
 
-**Context:** ADR-008 says clinicians can add notes to each test, but not whether
-a note can change. Clinicians will want to fix their own notes, and a note could
+**Context:** ADR-008 says administrators can add notes to each test, but not whether
+a note can change. Administrators will want to fix their own notes, and a note could
 contain a client's name by mistake.
 
 **Decision:**
 
-- A test can have many notes. A clinician can edit or delete their own (enforced in 2.7).
+- A test can have many notes. An administrator can edit or delete their own (enforced in 2.7).
 - Editing overwrites the earlier wording. No history is kept for the MVP.
 - The author and original time can't change (database trigger).
 
@@ -624,7 +624,7 @@ A reset deletes every login but leaves storage buckets and files in place.
 
 **Consequences:**
 
-- A reset removes any login or row added by hand, including clinicians' logins
+- A reset removes any login or row added by hand, including administrators' logins
   added in 8.2. Add anything that must survive to the seed.
 - Anyone with the development project's address and publishable key could sign
   in and change fake data. Never reuse this password or seed on production.
@@ -641,11 +641,11 @@ found the grants written in 2.7 had no effect, on either project.
 **Decision:**
 
 - `anon` has no access to any table. `authenticated` gets only the access listed
-  in the migrations, which RLS then limits to the clinician's own practice.
+  in the migrations, which RLS then limits to the administrator's own practice.
 - `service_role` (Edge Functions) keeps full access.
 - New tables start closed to the browser roles. Any table the dashboard needs
   must grant it in its own migration.
-- Clinicians can set only `practice_id` and `code` when adding a client.
+- Administrators can set only `practice_id` and `code` when adding a client.
 
 **Consequences:**
 
@@ -705,12 +705,12 @@ voices through the API.
 
 ## ADR-030: Test instructions are voice only
 
-- **Status:** Accepted, clinicians not yet asked · **Date:** 2026-11-08 · Changes the on-screen instructions in ADR-006 · Exception added by ADR-034
+- **Status:** Accepted, administrators not yet asked · **Date:** 2026-11-08 · Changes the on-screen instructions in ADR-006 · Exception added by ADR-034
 
 **Context:** ADR-006 says instructions are spoken and shown on screen, as the
-clinicians asked in the planning meeting. Both SPECs were later written as voice
+administrators asked in the planning meeting. Both SPECs were later written as voice
 only, with arrows and highlighted boxes showing what the voice means. Roadmap 5.6
-and 5.7 disagreed. The clinicians haven't answered this question yet.
+and 5.7 disagreed. The administrators haven't answered this question yet.
 
 **Decision:**
 
@@ -722,10 +722,10 @@ and 5.7 disagreed. The clinicians haven't answered this question yet.
 **Consequences:**
 
 - Build Phases 5 and 6 as voice only. The question stays open in both SPECs.
-- If the clinicians want text on screen, 5.7 and 6.5 change, and each screen
+- If the administrators want text on screen, 5.7 and 6.5 change, and each screen
   needs room for it.
 - A client who misses a spoken instruction has no text to fall back on, since
-  instructions can't be replayed. Raise this when the clinicians are asked.
+  instructions can't be replayed. Raise this when the administrators are asked.
 
 ## ADR-031: Bella replaces Adam as the placeholder voice
 
@@ -745,10 +745,11 @@ Jeff preferred a different voice to hear while building.
 - All 58 clips are regenerated, using about 1,900 ElevenLabs characters.
 - Development clips still aren't final and never go to real clients.
 - The default-voice expiry noted in ADR-029 may apply to Bella too.
+- 2026-12-30 (roadmap 10.10): the 26 clips for the administrators' feedback round were made in Bella, the day before the expiry. A wording change after it needs a new placeholder voice and all clips remade.
 
-## ADR-032: Only the clinician ends a Trail Making sample
+## ADR-032: Only the administrator ends a Trail Making sample
 
-- **Status:** Accepted, clinicians not yet asked · **Date:** 2026-11-08 · Changes the Trail Making practice failure rule in ADR-010
+- **Status:** Accepted, administrators not yet asked · **Date:** 2026-11-08 · Changes the Trail Making practice failure rule in ADR-010
 
 **Context:** ADR-010 ended Trail Making after three failed practice tries, and the
 SPEC's working answer defined a failed try as 3 errors or 2 minutes. The NACC
@@ -760,16 +761,16 @@ but misclicks.
 **Decision:**
 
 - A sample has no limit on errors or time, and it doesn't restart.
-- Only the clinician can end a sample early, from the dashboard. That ends the whole test.
+- Only the administrator can end a sample early, from the dashboard. That ends the whole test.
 - Sample results keep `passed` and drop `tries`.
 
 **Consequences:**
 
 - Build 5.8 this way. The question stays open in the SPEC (questions 5 to 7), and the
-  clinicians can still change it.
-- Trail Making and SWAPS now work the same way for practice: the clinician decides.
-- A client who can't finish stays on the sample until the clinician ends it, so this
-  relies on a clinician watching (ADR-005). Revisit if clients ever test unwatched.
+  administrators can still change it.
+- Trail Making and SWAPS now work the same way for practice: the administrator decides.
+- A client who can't finish stays on the sample until the administrator ends it, so this
+  relies on an administrator watching (ADR-005). Revisit if clients ever test unwatched.
 - Code 996 has no automatic source. Settle how a stop records it at roadmap 9.1.
 
 ## ADR-033: Sheets are their own part of a test's result
@@ -831,12 +832,12 @@ a narrower key on screen than the one printed on the form.
 **Consequences:**
 
 - The key no longer lines up with the Form A PDF when laid over it (the 6.1 check).
-- It is one more small difference from the paper form. Clinicians will see it at 6.11.
+- It is one more small difference from the paper form. Administrators will see it at 6.11.
 - Going back is a one-line change in `form-layout.ts`.
 
 ## ADR-036: A reopened link starts again at the first unfinished test
 
-- **Status:** Accepted, clinicians not yet asked · **Date:** 2026-11-09 · Narrows the interruptions left out of scope by ADR-005
+- **Status:** Accepted, administrators not yet asked · **Date:** 2026-11-09 · Narrows the interruptions left out of scope by ADR-005
 
 **Context:** ADR-005 left interruptions (tab closed, lost connection, page reload) out of
 scope. The link check (roadmap 7.1) has to answer something when a client opens a link
@@ -856,10 +857,10 @@ client clicks, which freezes a test that is waiting for a clip to end.
 **Consequences:**
 
 - A client who restarts an interrupted test has already seen part of it, which may help
-  their score. The clinician is watching and judges that. Raise it when the clinicians
+  their score. The administrator is watching and judges that. Raise it when the administrators
   are asked.
 - Nothing records that a test was started and abandoned. Add that by migration if the
-  clinicians want to see it.
+  administrators want to see it.
 - Sound is always unlocked by a click before any test audio, so the blocked-sound freeze
   (Phase 4 code review) can't happen after a reload.
 - No migration is needed: a second result for the same test is still not allowed (ADR-024).
@@ -899,7 +900,7 @@ save results, upload sheets and check status will follow the same pattern.
 
 ## ADR-038: Leaving full screen doesn't interrupt a test
 
-- **Status:** Accepted, clinicians not yet asked · **Date:** 2026-11-09 · Narrows full screen in ADR-005 · Return to full screen narrowed by ADR-050
+- **Status:** Accepted, administrators not yet asked · **Date:** 2026-11-09 · Narrows full screen in ADR-005 · Return to full screen narrowed by ADR-050
 
 **Context:** ADR-005 says tests run full screen. A client can always leave full screen, for
 example with Esc, and only another click can bring it back. A message asking for that click
@@ -915,7 +916,7 @@ inside a timed part would either cost the client time or mean pausing the clock.
 **Consequences:**
 
 - A client could finish a timed part at window size, with smaller circles or boxes. The
-  clinician is watching and judges that. Raise it when the clinicians are asked.
+  administrator is watching and judges that. Raise it when the administrators are asked.
 - Trail Making's too-small-screen message still covers a window that gets too small.
 - Leaving full screen isn't recorded. The focus log only records a hidden tab or lost focus.
 
@@ -945,7 +946,7 @@ recover on its own, and the "Try again" screen belongs to the shared layer.
 
 ## ADR-040: How a result is saved and checked
 
-- **Status:** Accepted · **Date:** 2026-11-11 · Details the server check in ADR-007
+- **Status:** Accepted · **Date:** 2026-11-11 · Details the server check in ADR-007 · Saved results can be set aside by Give again (ADR-063)
 
 **Context:** ADR-007 says scores are checked again on the server, and ADR-008 says results
 are never overwritten. Neither says what happens when the browser's and the server's scores
@@ -963,14 +964,14 @@ disagree, or what stops a saved result from being changed later. The save-result
 - `test_version` is stored as the browser sent it: the version that ran the test.
 - SWAPS's count of wrong practice answers is taken from the browser, since no practice log
   is kept. Only its form is checked (SWAPS SPEC).
-- Stopped results are refused until roadmap 9.1 records the stop's reason and clinician.
+- Stopped results are refused until roadmap 9.1 records the stop's reason and administrator.
 - A test's row is filled once; a second save gets `409 not_pending`. Database triggers block
   any change to a finished test or a closed sequence, by anyone, including Edge Functions and
   the SQL Editor. A test can't end before it started.
 
 **Consequences:**
 
-- A bug or a stale tab never loses a result or forces a retake (ADR-036). The clinician sees
+- A bug or a stale tab never loses a result or forces a retake (ADR-036). The administrator sees
   the flag in the result view (roadmap 8.7).
 - On a flagged result, `scores` came from the server's scoring code, while `test_version`
   names the browser's.
@@ -1015,23 +1016,23 @@ to run. Closing it with the save means a retried last save finds the sequence al
 - A saved last test and a closed link always go together.
 - Through save-result, someone holding a finished link's token can tell it apart from an unknown
   token. Only the client has the token, so this is accepted.
-- A sequence with stopped or not-given tests is `completed` once nothing is pending. A clinician's
+- A sequence with stopped or not-given tests is `completed` once nothing is pending. An administrator's
   "end whole sequence" (roadmap 9.1) must set `discontinued` before marking the remaining tests
   not given.
-- The end screen wording hasn't been seen by the clinicians.
+- The end screen wording hasn't been seen by the administrators.
 
-## ADR-043: Clinicians sign in with email and password
+## ADR-043: Administrators sign in with email and password
 
 - **Status:** Accepted · **Date:** 2026-11-11 · Answers the sign-in question in ADR-022 · Client screens' channel added by ADR-051
 
-**Context:** ADR-022 left the clinicians' sign-in method to roadmap 8.1. There are three
-clinicians, and their accounts are created by hand (8.2). Public sign-up was still on, so
+**Context:** ADR-022 left the administrators' sign-in method to roadmap 8.1. There are three
+administrators, and their accounts are created by hand (8.2). Public sign-up was still on, so
 anyone with the publishable key could make an account. RLS showed such an account nothing,
 since it has no `clinicians` row.
 
 **Decision:**
 
-- Clinicians sign in with email and password, through Supabase Auth.
+- Administrators sign in with email and password, through Supabase Auth.
 - Public sign-up is off in both projects. Accounts are made only by Jeff, in the Supabase
   dashboard.
 - Passwords are at least 12 characters, with no rules about character types.
@@ -1061,8 +1062,8 @@ can't run a transaction either.
   every row saves, or none does.
 - The function runs with its owner's rights (`security definer`, empty `search_path`), so
   `sequences` and `sequence_tests` stay closed to the browser (ADR-027). Only signed-in
-  clinicians can call it.
-- The practice and clinician come from the sign-in (`private.current_practice_id()`,
+  administrators can call it.
+- The practice and administrator come from the sign-in (`private.current_practice_id()`,
   `auth.uid()`), never from what the browser sends.
 - The function checks its own inputs, since it skips row-level security.
 - First use: `create_sequence` (roadmap 8.4a). It returns the link token and whether the client
@@ -1108,7 +1109,7 @@ know how a test is scored (ADR-001), and each test's `scores` has its own shape.
 - **Status:** Accepted · **Date:** 2026-11-12 · Removes the results list (roadmap 8.5) · Adds to the test plug-in in ADR-001 and ADR-045 · Detail pieces and layout replaced by ADR-047 · Where the CSV export lives answered by ADR-052
 
 **Context:** Roadmap 8.5 built a results list across all clients, and 8.7 planned a page for each result.
-Clinicians look at results one client at a time, so the list and a separate page added a step
+Administrators look at results one client at a time, so the list and a separate page added a step
 without adding anything.
 
 **Decision:**
@@ -1139,7 +1140,7 @@ without adding anything.
 
 **Context:** At roadmap 8.9, Jeff redesigned the dashboard from his own mock-ups. The client page shows each
 test's parts as a table, each row with its own sheet, so each test now hands the dashboard a table instead of text lines.
-Only clinicians use the dashboard.
+Only administrators use the dashboard.
 
 **Decision:**
 
@@ -1162,11 +1163,11 @@ Only clinicians use the dashboard.
     and sheets show only as images (ADR-041).
   - the corrected-scores warning, with the browser's scores inside it
   - its notes, shown like a text conversation: oldest first, the first note on the left, switching sides
-    when a different clinician wrote the next one; and Add note
+    when a different administrator wrote the next one; and Add note
 - Test version and start and finish times are stored but not shown.
 - Notes are added, edited and deleted in dialogs. Deleting is reached from Edit and asks first.
 - Open visits have Copy link. New sequence is on the Clients page and on each client page, where the client
-  ID is fixed. The top bar shows the practice name, the clinician's name and Sign out.
+  ID is fixed. The top bar shows the practice name, the administrator's name and Sign out.
 - The dashboard says "Client ID", not "client code". The database column stays `code`.
 - The dashboard has no formal accessibility pass (screen reader testing or audit). It keeps the basics:
   contrast (4.5:1 for text, 3:1 for borders), real buttons and labels, keyboard use, visible focus, and
@@ -1183,15 +1184,15 @@ Only clinicians use the dashboard.
   `rawData.browser`.
 - If a test's score shape changes, its table must handle older results too (as in ADR-045).
 - Test version and times are visible only in the database, or in the CSV export (10.1).
-- The device and operating system aren't recorded. Add them to both tests if the clinicians want them.
-- The clinicians haven't seen the redesign yet.
+- The device and operating system aren't recorded. Add them to both tests if the administrators want them.
+- The administrators haven't seen the redesign yet.
 
-## ADR-048: The clinician starts each timed part, and controls sit on the test's row
+## ADR-048: The administrator starts each timed part, and controls sit on the test's row
 
-- **Status:** Accepted · **Date:** 2026-11-13 · Changes ADR-009 (adds a small live state) and ADR-028 (a new test prop) · Where tests hold changed by ADR-050 · Live section scores added by ADR-058
+- **Status:** Accepted · **Date:** 2026-11-13 · Changes ADR-009 (adds a small live state) and ADR-028 (a new test prop) · Where tests hold changed by ADR-050 · Live section scores added by ADR-058 · Hold screen changed by ADR-059
 
 **Context:** At the start of roadmap 9.1, Jeff changed the design: a test should wait after each
-sample or practice until the clinician clicks Continue, so the clinician can check in with the
+sample or practice until the administrator clicks Continue, so the administrator can check in with the
 client before anything is timed. The stop controls should sit on the client page, on the row of
 the test that's running, not on a page of their own.
 
@@ -1199,7 +1200,7 @@ the test that's running, not on a page of their own.
 
 - A test holds after each sample or practice, before the real part's instructions: after Trail
   Making's Sample A and Sample B, and after SWAPS's practice. Nothing is timed during a hold.
-- While holding, the finished sample stays on screen with no new text. The clinician tells the
+- While holding, the finished sample stays on screen with no new text. The administrator tells the
   client to wait over the video call. Nothing is added to `script.json`.
 - The client's tab reports the hold to the server, through an Edge Function checked by link token.
   The dashboard shows it on the test's row with a Continue button. Continue reaches the client's tab
@@ -1207,7 +1208,7 @@ the test that's running, not on a page of their own.
 - The running test is the first `pending` test in an open visit. Its row on the client page has
   Continue (only while holding) and End current test. End whole sequence sits on the open visit's
   row, next to Copy link. Both ends require a reason.
-- At a hold, the clinician chooses Continue or End current test. Ending there means the client
+- At a hold, the administrator chooses Continue or End current test. Ending there means the client
   couldn't do the sample.
 - Tests get one more prop for the hold. Its shape is settled when the tests use it (roadmap 9.5).
   Tests still never import Supabase; the shared layer passes the hold through.
@@ -1222,7 +1223,7 @@ the test that's running, not on a page of their own.
 
 **Consequences:**
 
-- A test can't move past a hold without a clinician watching on the dashboard (ADR-005). Revisit if
+- A test can't move past a hold without an administrator watching on the dashboard (ADR-005). Revisit if
   clients ever test unwatched.
 - The hold gives ADR-032's code 996 a natural source: ending Trail Making at the hold after a
   sample. How it's recorded is settled at 9.1.
@@ -1233,26 +1234,26 @@ the test that's running, not on a page of their own.
 
 - **Status:** Accepted · **Date:** 2026-11-13 · Builds on ADR-024, ADR-032 and ADR-048 · Hold reset on a reopened link added by ADR-053 · Skips added by ADR-055 · A stop on a test not begun settles at once (ADR-057)
 
-**Context:** A clinician's stop and Continue must be saved before the client's tab acts on them
+**Context:** An administrator's stop and Continue must be saved before the client's tab acts on them
 (roadmap 9.1). A `sequence_tests` row can only be `stopped` once its partial result is saved, so
 there was nowhere to keep a stop that hasn't been answered yet, or a hold.
 
 **Decision:**
 
 - `sequence_tests` gains `stop_requested_at`, `holds_reached` and `holds_released`. No new status.
-  `stop_reason` and `stopped_by` are filled when the clinician clicks.
+  `stop_reason` and `stopped_by` are filled when the administrator clicks.
 - Holds are counts, not names, so shared code never learns a test's parts. The client's tab raises
   `holds_reached`; Continue sets `holds_released` equal to it. Holding means reached > released.
   Repeating either changes nothing.
 - `sequence_tests` also gains `began_at` (the client's tab began the test), `timed_part` (the running timed
   part's key) and `timed_part_started_at` (when it started). The last two are cleared together when the part
   ends. All use the server's clock. None is part of the result.
-- Clinicians act through one database function per action (ADR-044), which checks their practice.
+- Administrators act through one database function per action (ADR-044), which checks their practice.
   The client's tab writes only through Edge Functions checked by link token.
 - The client's tab always answers a stop: a partial result (saved as `stopped`), or "not begun"
-  (saved as `not_given`, keeping the reason and clinician). With no answer, the row stays `pending`
+  (saved as `not_given`, keeping the reason and administrator). With no answer, the row stays `pending`
   with its request, and the dashboard says so. The server never guesses whether a test began.
-- A full result that arrives after a stop request is saved as `stopped`, with the clinician's reason.
+- A full result that arrives after a stop request is saved as `stopped`, with the administrator's reason.
 - End whole sequence, in one save: the visit becomes `discontinued`, the running test gets a stop
   request, and the other pending tests become `not_given`. save-result accepts a result for a test
   with a stop request even after its visit has closed.
@@ -1266,14 +1267,14 @@ there was nowhere to keep a stop that hasn't been answered yet, or a hold.
 **Consequences:**
 
 - A closed tab mid-test loses that test's partial result. Its row shows the unanswered stop.
-- The code rule awaits the clinicians, with ADR-032 (Trail Making SPEC questions 5–9).
+- The code rule awaits the administrators, with ADR-032 (Trail Making SPEC questions 5–9).
 - Each new test-specific reason needs a migration, since the database checks the list.
 
-## ADR-050: The clinician moves the client through every step
+## ADR-050: The administrator moves the client through every step
 
-- **Status:** Accepted · **Date:** 2026-11-13 · Changes ADR-048 (where tests hold) and ADR-009 (the break screen's Continue) · Narrows ADR-038
+- **Status:** Accepted · **Date:** 2026-11-13 · Changes ADR-048 (where tests hold) and ADR-009 (the break screen's Continue) · Narrows ADR-038 · Hold and break screens replaced by ADR-059
 
-**Context:** After 9.1, Jeff decided the clinician should control every step, not only the start of
+**Context:** After 9.1, Jeff decided the administrator should control every step, not only the start of
 each timed part, and that the Continue button should say which step comes next.
 
 **Decision:**
@@ -1282,16 +1283,16 @@ each timed part, and that the Continue button should say which step comes next.
   dashboard shows on Continue (`holds`). Trail Making: Sample A, Part A, Sample B, Part B.
   SWAPS: Introduction, Test, Recall. The button reads "▶ " and the next hold's label. The database
   still only counts holds (ADR-049), so the label is the test's list at `holds_released`.
-- The break screen has no button. It keeps its wording ("Please wait for your clinician to tell
+- The break screen has no button. It keeps its wording ("Please wait for your administrator to tell
   you to continue.") while the next test waits at its first hold. The first test after the sound
   check waits the same way.
 - The client's first click (welcome or sound check) stays. Browsers allow sound and full screen
   only after a click by the person at that computer, and no message from the dashboard counts.
 - If the client leaves full screen, the test carries on windowed (ADR-038). Only the client can
-  return to full screen; the clinician can ask them to press F11 (Windows) or Ctrl+Cmd+F (Mac),
+  return to full screen; the administrator can ask them to press F11 (Windows) or Ctrl+Cmd+F (Mac),
   or click for them through the video platform's remote control.
-- SWAPS's hold before Recall makes the pause before recall clinician-paced. Recall is an
-  incidental-memory check, so this awaits the clinicians.
+- SWAPS's hold before Recall makes the pause before recall administrator-paced. Recall is an
+  incidental-memory check, so this awaits the administrators.
 
 **Consequences:**
 
@@ -1304,7 +1305,7 @@ each timed part, and that the Continue button should say which step comes next.
 
 - **Status:** Accepted · **Date:** 2026-11-13 · Builds on ADR-002, ADR-048 and ADR-049 · Narrows ADR-043
 
-**Context:** A clinician's stop or Continue must reach the client's tab within a second or two
+**Context:** An administrator's stop or Continue must reach the client's tab within a second or two
 (roadmap 9.3). Supabase real-time normally decides who hears what by checking a login against RLS,
 but clients never log in and never read tables (ADR-002).
 
@@ -1337,8 +1338,8 @@ but clients never log in and never read tables (ADR-002).
 - **Status:** Accepted · **Date:** 2026-11-13 · Adds to the test plug-in in ADR-001 and ADR-047 · Answers where the export lives (ADR-046) · Changes how a sheet is downloaded (ADR-047)
 
 **Context:** Roadmap 10.1 planned a CSV that matched the Results list, which was removed at 8.7 (ADR-046).
-Roadmap 10.2 planned sheet downloads as stand-alone SVG, but clinicians file and print PDFs. Both
-files leave the app and live on the clinician's computer afterwards.
+Roadmap 10.2 planned sheet downloads as stand-alone SVG, but administrators file and print PDFs. Both
+files leave the app and live on the administrator's computer afterwards.
 
 **Decision:**
 
@@ -1349,7 +1350,7 @@ files leave the app and live on the clinician's computer afterwards.
   columns.
 - Each test's `summary.ts` provides `csvMeasures` (its columns, once) and `csvRows(scores)` (raw values,
   null for a blank), listed in `sequence-tests.ts`. The shared builder never knows how a test is scored.
-- Nothing else goes in the CSV: no notes (free text could identify a client), no clinician names, no
+- Nothing else goes in the CSV: no notes (free text could identify a client), no administrator names, no
   browser, screen size, test version or times.
 - Any text cell starting with `=`, `+`, `-`, `@`, tab or carriage return gets a `'` in front, so Excel
   opens it as text. We pass Papa Parse our own pattern, since its built-in one misses a cell with a line break.
@@ -1371,8 +1372,8 @@ files leave the app and live on the clinician's computer afterwards.
 - The PDF is a picture of the sheet, not vector shapes: it prints cleanly but blurs if zoomed far in.
 - Drawing an SVG with an embedded font onto a canvas varies by browser, Safari especially. Check the PDF in
   each browser at 10.4.
-- Downloaded files live on the clinician's computer, outside RLS. Keeping them safe is the practice's job;
-  mention it to the clinicians at 10.4.
+- Downloaded files live on the administrator's computer, outside RLS. Keeping them safe is the practice's job;
+  mention it to the administrators at 10.4.
 
 ## ADR-053: A reopened link resets the running test's holds
 
@@ -1395,18 +1396,18 @@ without Continue (Phase 9 code review).
 
 - The dashboard shows the restart: the dot goes off until the client is past the sound check, then
   Continue reads the test's first step again.
-- A stop after the reload but before the first Continue is saved as `not_given`, with the clinician's
+- A stop after the reload but before the first Continue is saved as `not_given`, with the administrator's
   reason. What the client did before the reload was never saved (ADR-036).
 - Opening the link in a second tab resets the first tab's test too; it drops back to the wait or break
   screen until Continue. Two tabs on one link aren't supported.
-- Nothing records that a restart happened. Add a count by migration if the clinicians want to see it.
+- Nothing records that a restart happened. Add a count by migration if the administrators want to see it.
 
 ## ADR-054: Client IDs are four digits
 
 - **Status:** Accepted · **Date:** 2026-11-14 · Narrows the client code format from roadmap 2.3 · Answers the client ID question left for 10.4
 
 **Context:** The client code format (2.3) allowed capitals, digits and hyphens, up to 20 characters, until
-the clinicians said what their IDs look like. Jeff learned that every client has a four-digit number.
+the administrators said what their IDs look like. Jeff learned that every client has a four-digit number.
 
 **Decision:**
 
@@ -1423,7 +1424,7 @@ the clinicians said what their IDs look like. Jeff learned that every client has
   no clients before launch (12.6), but check with a read-only query before the release.
 - If the practice ever uses a different format, the rule changes by a new migration.
 
-## ADR-055: A clinician can skip a test's step (Trail Making's Skip Part A)
+## ADR-055: An administrator can skip a test's step (Trail Making's Skip Part A)
 
 - **Status:** Accepted · **Date:** 2026-11-14 · Builds on ADR-001, ADR-049 and ADR-050 · Answers Trail Making SPEC question 7
 
@@ -1432,14 +1433,14 @@ the clinicians said what their IDs look like. Jeff learned that every client has
 
 **Decision:**
 
-- A test can declare steps a clinician may skip, in its `skips` (test-info.ts), by key: a label, when it's
+- A test can declare steps an administrator may skip, in its `skips` (test-info.ts), by key: a label, when it's
   offered (`whileReleased`: the released-hold counts it fits, before the test reaches `toHold`) and where
   the test waits next (`toHold`). Trail Making declares `partA`: "Skip Part A", offered from Sample A until
   Part A finishes (Jeff, the same day: it mustn't disappear once the timed Part A starts), landing at the
   wait before Sample B.
 - The running test's row shows the skip only where it fits, with a confirm window. Once per test.
 - The skip is saved before the tab acts on it (migration `add_skip_requests`): a `skip_requested` column and
-  a clinician function `request_skip`, which checks the practice and the test's state and moves the hold
+  an administrator function `request_skip`, which checks the practice and the test's state and moves the hold
   counts up to just before `toHold`, so the tab's next hold report fits and Continue then reads the next step.
   The ping sends "check now" on a skip too (migration `allow_skip_during_part`, which also lets
   `request_skip` work during Part A). The reset when a link is reopened (ADR-053) clears it with the holds.
@@ -1453,11 +1454,11 @@ the clinicians said what their IDs look like. Jeff learned that every client has
   day). They show on the client page as a row before each part, with the sample's outcome. Older results
   have none.
 - Trail Making's other codes (996 for Unable to complete at a sample, 997 for Alphabet check not passed) are
-  added by save-result from the clinician's reason (ADR-049), and shown beside the reasons in Discontinue.
+  added by save-result from the administrator's reason (ADR-049), and shown beside the reasons in Discontinue.
 
 **Consequences:**
 
-- A skip can't be undone. If it was a mistake, the clinician can still Discontinue.
+- A skip can't be undone. If it was a mistake, the administrator can still Discontinue.
 - Each new skip is declared in its test only; no migration, unless a test needs a different kind of skip.
 - End session offers only the shared reasons; a test's own reasons and codes belong to Discontinue.
 
@@ -1487,13 +1488,13 @@ wanted their scores kept too, and the client page's table to say plainly how eac
 **Consequences:**
 
 - Samples saved before this have only passed: their rows show the status with blank numbers.
-- Raw scores only, as before; whether sample scores mean anything clinically is for the clinicians.
+- Raw scores only, as before; whether sample scores mean anything clinically is for the administrators.
 
 ## ADR-057: A stop on a test the client never began is settled at once
 
-- **Status:** Accepted · **Date:** 2026-11-14 · Changes ADR-049 (the client's tab always answers a stop)
+- **Status:** Accepted · **Date:** 2026-11-14 · Changes ADR-049 (the client's tab always answers a stop) · Begun tests with no screen: End without results (ADR-061)
 
-**Context:** Under ADR-049 only the client's tab answers a stop. If the clinician used Discontinue or End
+**Context:** Under ADR-049 only the client's tab answers a stop. If the administrator used Discontinue or End
 session before the client opened the link, nothing ever answered, and the test showed "Ending… waiting for
 the client's screen" for good (found by Jeff).
 
@@ -1501,7 +1502,7 @@ the client's screen" for good (found by Jeff).
 
 - The client's screen shows a test only after Continue releases its first hold (ADR-050). So while
   `holds_released` is 0 the client hasn't seen any of the test, and the only possible answer is "not begun".
-  Discontinue and End session save such a test as not given at once, keeping the reason and clinician
+  Discontinue and End session save such a test as not given at once, keeping the reason and administrator
   (migration `settle_unbegun_stops`). The visit then moves on, or closes, as usual.
 - A stop on a test that began still waits for the client's screen, as before.
 - check-status still reports the stop on a test settled this way, so a tab waiting at the test's first hold
@@ -1510,7 +1511,7 @@ the client's screen" for good (found by Jeff).
 **Consequences:**
 
 - Ending a visit whose link was never opened no longer gets stuck.
-- A begun test whose tab has gone (closed or offline) still waits. A clinician's "Close without results" was
+- A begun test whose tab has gone (closed or offline) still waits. An administrator's "Close without results" was
   considered and left out for now.
 
 ## ADR-058: Each section's scores show on the dashboard as soon as it finishes
@@ -1538,4 +1539,144 @@ Sample A, Part A, Sample B, Part B; SWAPS's Test) to fill in as soon as that sec
   same scoring code, so they should match; the saved, re-checked scores replace them, and a mismatch is still
   flagged on the saved result. Each test's `liveTable` shows dashes for anything that isn't a section score.
 - A section's row fills within a second or two (real-time, or the next re-read).
+
+## ADR-059: One wait screen at every hold
+
+- **Status:** Accepted · **Date:** 2026-12-30 · Changes ADR-048 (what shows while a test holds) and ADR-050 (the break screen) · From the administrators' feedback (2026-11-20)
+
+**Context:** The client saw three different things while waiting: "Hang tight!" before the first test, a
+"Take a break" screen before later tests and after a timed part, and the finished sample or practice left
+on screen at the other holds. The administrators asked for a single "please wait for administrator to
+continue" page after the samples, with no "take a break". They also asked that "clinician" become
+"administrator" throughout.
+
+**Decision:**
+
+- One shared screen, `WaitScreen`, reads "Please wait for the administrator to continue." It shows before
+  every test, at every hold inside Trail Making (after each page; the finished sample no longer stays on
+  screen), and at SWAPS's hold before Recall. `BreakScreen` is removed.
+- SWAPS's hold before the Test keeps the finished practice on screen, after "Good." (SW5): the administrators
+  asked for the wait page after Trail Making's samples only.
+- After a page finishes, it still stays on screen for the same short pause (1.5 s) before the wait screen.
+- "Clinician" becomes "administrator" in all wording people see and in the docs. Code names, the `clinicians`
+  table and its columns, migrations and `seed.sql` keep the old word, since renaming them would change the
+  database for no visible gain.
+
+**Consequences:**
+
+- The administrator can't go over the finished sample with the client on screen during the hold. Its sheet and
+  scores are still saved and shown on the dashboard (ADR-055, ADR-058).
+- The two tests differ at the hold after their practice: Trail Making shows the wait screen, SWAPS the
+  finished practice.
+- The wait screen's wording is app wording, not official test wording, so it lives in the component, not in
+  `script.json`, and has no audio.
+
+## ADR-060: SWAPS recall is untimed and ends at a Finished button
+
+- **Status:** Accepted · **Date:** 2026-12-30 · Narrows ADR-009 (no end button on client screens) · Replaces the 60 s recall (SPEC, decided 2026-11-06) · From the administrators' feedback (2026-11-20)
+
+**Context:** Recall had a fixed 60 seconds, with blanks scored wrong. On paper, recall is untimed. The
+administrators asked for a "Finished" button with the instruction "When you have completed this task, click
+the 'Finished' button.", and no time limit.
+
+**Decision:**
+
+- Recall has no time limit, in the browser's scoring and the server's re-check alike. It ends when the client
+  clicks Finished, or at the administrator's Discontinue (scored as stopped, blanks wrong).
+- Finished turns on only once all 7 symbols have an answer. The instruction already says it's ok to guess.
+- This is the one exception to "no end button on client screens": it ends an untimed task the client has
+  completed. It can't skip or end a test part early, and it isn't offered anywhere else.
+- The time to Finished is kept in raw data only, not in scores.
+
+**Consequences:**
+
+- The save-result Edge Function must be redeployed with the change (development now, production at release).
+- A client who can't answer every symbol can't finish by themselves; the administrator discontinues.
+- Results saved before version 0.2.0 were scored with the 60 s cutoff.
+
+## ADR-061: End without results, for a stop whose client screen is gone
+
+- **Status:** Accepted · **Date:** 2026-12-30 · Narrows ADR-057 (a begun test still waits for the client's screen) · Found by Jeff
+
+**Context:** A stop on a test that began waits for the client's screen to save what was done (ADR-049), because the
+answers, timings and sheet exist only in that browser. If the client's tab was closed, nothing answers: the test
+shows "Ending… waiting for the client's screen" for good, and End session can't close the visit either. ADR-057
+left a way out for later.
+
+**Decision:**
+
+- While a test shows "Ending… waiting for the client's screen" for more than 15 seconds, its row offers **End
+  without results**. An open screen answers sooner, so before then the button would only flash. After a
+  confirm, the database function `end_without_results` (migration `end_without_results`) saves it as not given,
+  keeping the stop's reason and administrator, and clears its live scores. The visit then closes as usual.
+- It's a button, not automatic: a client whose connection only dropped can come back and save the real result,
+  and only the administrator, on the video call, can tell whether the screen is really gone.
+- If the client's screen does come back afterwards, save-result finds the test no longer pending and tells it the
+  test is already saved, so it moves on.
+
+**Consequences:**
+
+- Whatever the client did in that test is lost, including scores the dashboard showed live. The administrator can
+  add a note.
+- Reopening the client's link also clears it, as before, but needs someone to click through the sound check.
+
+## ADR-062: Pause and Restart a timed part
+
+- **Status:** Accepted · **Date:** 2026-12-30 · Adds a hold drop to ADR-049 and ADR-050 · From the administrators' feedback (2026-11-20, answers 2026-12-07)
+
+**Context:** The administrators asked for Pause and Restart during a test. Paused, the only way on is to restart;
+not on the samples. A pause that froze the clock and carried on would change what a timed part measures.
+
+**Decision:**
+
+- While a timed part runs (Trail Making's Part A or Part B, SWAPS's Test, from its instructions until it finishes),
+  its row offers **Pause**. After a confirm, `pause_test` (migration `add_pause_and_restart`) moves the test back to
+  the hold before that part: both hold counts drop by one, the timed part's clock is cleared, `paused_at` is set and
+  `restart_count` goes up. The lock on finished rows allows exactly this drop, before any stop.
+- The client's tab sees the lower count at once. The test stops its voice and clicks, throws away that part's
+  attempt (clicks or answers, clock, sheet) and waits at the hold, showing the wait screen. Each test declares the
+  parts it can restart (`restarts`, keyed by timed part, with the hold before each) and keeps a list of restarts in
+  its raw data. Finished samples and practice are kept.
+- The test reports the hold again; the shared runner sends a hold again when the server's count is below it.
+  Continue then reads **Restart Part A**, and gives the part again from its instructions. It clears `paused_at`.
+- Not offered on samples, practice or recall, on a part that was skipped, or once the part has finished in the
+  client's tab (its scores are in the live scores). `pause_test` checks the same.
+
+**Consequences:**
+
+- The saved result holds only the last attempt at each part. The dashboard shows "1 restart" on the test.
+- Discontinue still works while paused: the part is then not given, even if the tab hears the Pause and the
+  Discontinue at the same moment.
+- If a part finishes in the client's tab in the moment before its scores reach the server and the Pause lands
+  there, the part is still given again; its live row may show the abandoned attempt until the new one finishes.
+
+## ADR-063: Give a finished test again
+
+- **Status:** Accepted · **Date:** 2026-12-30 · Narrows ADR-008 and ADR-040 (results are never overwritten) · From the administrators' feedback (2026-11-20, answers 2026-12-07)
+
+**Context:** The administrators asked to give a test again without making a new sequence link, and said overwriting
+the old result is fine, with a note that it happened. Deleting a clinical result outright waits on the legal review
+(roadmap 12.1).
+
+**Decision:**
+
+- Once a visit is closed (completed or discontinued), each of its finished tests (completed, stopped or not given)
+  offers **Give again**, with a required reason. `give_test_again` (migration `add_give_again`) copies the result
+  into `replaced_results` (read-only for administrators, never changed), resets the test's row to a fresh pending
+  row, opens the visit again and saves the reason as the test's note, "Given again: …", all in one transaction.
+- The locks on finished rows and closed visits allow this only inside that function, through a setting it turns on
+  for its own transaction.
+- The client opens the same link. Only the reset test is pending, so only it runs; when it's saved the visit closes.
+- One test at a time, only in a closed visit, and only when none of its tests is still pending (a discontinued
+  visit can still have one waiting for its screen, ADR-061): otherwise another test's progress could be reported
+  against the one given again.
+- Each test has a `run`, raised by Give again. check-link gives it to the client's tab, which sends it back with
+  its result; save-result answers a result from an earlier run as already saved. So a save retried from a screen
+  that was open before Give again can't become the new result.
+
+**Consequences:**
+
+- The client page, the CSV and the sheets show only the new result. The replaced results aren't shown anywhere yet.
+- Old sheet files stay in Storage (each save writes to a new folder).
+- A visit that was discontinued becomes completed once the test given again is saved.
 

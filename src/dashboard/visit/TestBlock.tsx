@@ -12,6 +12,8 @@ import { LiveDot } from "./LiveIndicators";
 import type { NoteDialogState } from "./NoteDialog";
 import RunningTestControls from "./RunningTestControls";
 import { LiveTable, SavedTable } from "./ScoreTableView";
+import EndWithoutResultsButton from "./EndWithoutResultsButton";
+import GiveAgainButton from "./GiveAgainButton";
 import SetupInfo from "./SetupInfo";
 import { stopReasonLabels, testStatusLabels } from "./status-labels";
 import { textButtonClass } from "../styles";
@@ -33,11 +35,13 @@ export type VisitTest = {
   stop_requested_at: string | null;
   holds_reached: number;
   holds_released: number;
-  skip_requested: string | null; // the key of a step the clinician skipped (ADR-055)
+  skip_requested: string | null; // the key of a step the administrator skipped (ADR-055)
   began_at: string | null; // the client's tab began this test (9.3)
   timed_part: string | null; // the running timed part's key, e.g. "partA" (9.3)
   timed_part_started_at: string | null; // when it started (9.3)
   live_scores: Json | null; // the finished sections' scores while it runs, display only (ADR-058)
+  paused_at: string | null; // a Pause waiting for its Restart (ADR-062)
+  restart_count: number; // parts paused and given again (ADR-062)
   sheets: Json | null;
   browser: Json | null; // raw_data's browser only
 };
@@ -77,10 +81,11 @@ type Props = {
   clientCode: string;
   visitCreatedAt: string;
   running: boolean; // the first pending test in an open visit (ADR-048)
+  canGiveAgain: boolean; // its visit is closed, with no test still pending (ADR-063)
   onChanged: () => void; // re-reads the visits after Continue or Discontinue
 };
 
-function TestBlock({ test, clientCode, visitCreatedAt, running, onChanged }: Props) {
+function TestBlock({ test, clientCode, visitCreatedAt, running, canGiveAgain, onChanged }: Props) {
   const [noteDialog, setNoteDialog] = useState<NoteDialogState>(null); // the note window, if open
   const [open, setOpen] = useState(true); // every test starts open when its visit opens
   const plugin = testsById.get(test.test_id);
@@ -103,6 +108,26 @@ function TestBlock({ test, clientCode, visitCreatedAt, running, onChanged }: Pro
           .map(([key, skip]) => ({ key, ...skip }))
           .find((skip) => skip.whileReleased.includes(test.holds_released) && test.holds_reached < skip.toHold) ?? null)
       : null;
+  // The part that can be paused now (ADR-062): it's running, so its hold is released and the next not reached. Not a
+  // part that was skipped (a skip leaves the counts looking the same for a moment), or one already finished in the
+  // client's tab (its live scores are in). The database checks the same.
+  const finishedParts = test.live_scores !== null && typeof test.live_scores === "object" ? test.live_scores : {};
+  const offeredPause =
+    Object.entries(plugin?.restarts ?? {})
+      .map(([key, part]) => ({ key, ...part }))
+      .find(
+        (part) =>
+          test.holds_released === part.hold &&
+          test.holds_reached === part.hold &&
+          test.skip_requested !== part.key &&
+          !(part.key in finishedParts),
+      ) ?? null;
+  // A Pause is waiting for its Restart: the next step is the paused part (after a skip, it no longer is).
+  const paused =
+    test.paused_at !== null &&
+    Object.values(plugin?.restarts ?? {}).some((part) => part.hold === test.holds_released + 1);
+  // Bumped after Give again, so the notes are read again and its "Given again" note shows.
+  const [notesVersion, setNotesVersion] = useState(0);
   // A stop waiting for the client's tab shows on any pending test, including after End session (ADR-049).
   const ending = test.status === "pending" && test.stop_requested_at !== null;
   let liveLabel = testStatusLabels[test.status] ?? test.status;
@@ -122,6 +147,7 @@ function TestBlock({ test, clientCode, visitCreatedAt, running, onChanged }: Pro
     !ending && !live && liveLabel,
     test.stop_reason &&
       (stopReasonLabels[test.stop_reason] ?? plugin?.stopReasons[test.stop_reason] ?? test.stop_reason),
+    test.restart_count > 0 && (test.restart_count === 1 ? "1 restart" : `${test.restart_count} restarts`),
     otherDay,
   ]
     .filter(Boolean)
@@ -186,6 +212,14 @@ function TestBlock({ test, clientCode, visitCreatedAt, running, onChanged }: Pro
             />
           )}
         </div>
+        {ending && (
+          <EndWithoutResultsButton
+            sequenceTestId={test.id}
+            stopRequestedAt={test.stop_requested_at!}
+            subtitle={`${name} · ${clientCode} · ${formatDate(visitCreatedAt)}`}
+            onEnded={onChanged}
+          />
+        )}
         {running && !test.stop_requested_at && (
           <RunningTestControls
             sequenceTestId={test.id}
@@ -197,13 +231,29 @@ function TestBlock({ test, clientCode, visitCreatedAt, running, onChanged }: Pro
             reasonHints={plugin?.stopReasonHints ?? {}}
             skip={offeredSkip}
             holdsReleased={test.holds_released}
+            pause={offeredPause}
+            paused={paused}
+            restartCount={test.restart_count}
             onChanged={onChanged}
           />
+        )}
+        {canGiveAgain && test.status !== "pending" && (
+          <div className="ml-auto">
+            <GiveAgainButton
+              sequenceTestId={test.id}
+              testName={name}
+              subtitle={`${name} · ${clientCode} · ${formatDate(test.completed_at ?? visitCreatedAt)}`}
+              onGiven={() => {
+                setNotesVersion((version) => version + 1);
+                onChanged();
+              }}
+            />
+          </div>
         )}
       </div>
 
       {/* Hidden rather than removed when closed, so notes aren't loaded again each time it opens. */}
-      <div id={`test-body-${test.id}`} hidden={!open} className="pl-16 pr-6">
+      <div id={`test-body-${test.id}`} hidden={ran && !open} className="pl-16 pr-6">
         {/* While the test runs, its timed parts as rows; the running part's row shows the counter (ADR-048).
             The saved result's score table replaces these once the test is saved. */}
         {test.status === "pending" && test.began_at && plugin && (
@@ -244,9 +294,11 @@ function TestBlock({ test, clientCode, visitCreatedAt, running, onChanged }: Pro
           </div>
         )}
 
-        {/* Notes can be added before, during and after a test, so a clinician can always write one down. The
+        {/* Notes can be added before, during and after a test, so an administrator can always write one down. The
             note window's date is the test's finish, or the visit's date while it hasn't finished. */}
+        {/* Keyed by notesVersion, so the notes are read again after Give again (its note is added then). */}
         <TestNotes
+          key={`${test.id}-${notesVersion}`}
           sequenceTestId={test.id}
           practiceId={test.practice_id}
           subtitle={`${name} · ${clientCode} · ${formatDate(test.completed_at ?? visitCreatedAt)}`}

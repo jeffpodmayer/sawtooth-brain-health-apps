@@ -1,9 +1,8 @@
 // Runs a sequence's tests in order, saving each result as it finishes (roadmap 7.3), and carries the
-// clinician's Stop and Continue to the running test (roadmap 9.5, ADR-049, ADR-050).
+// administrator's Stop and Continue to the running test (roadmap 9.5, ADR-049, ADR-050).
 // It only uses the plug-in contract and the ResultStore, so it never knows how a test works or is scored (ADR-001).
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import BreakScreen from "./screens/BreakScreen";
 import ClientScreen from "./screens/ClientScreen";
 import type { ResultStore, SaveOutcome, ScreenSize, TestStatus } from "./result-store";
 import type { TestModule, TestResult } from "./test-module";
@@ -54,7 +53,7 @@ function SequenceRunner({ sequenceId, tests, store, onFinished }: SequenceRunner
   const status = answer?.testId === id ? answer.status : noAnswerYet;
 
   // Every test's first hold comes before it starts (ADR-050). Until Continue releases it, the client
-  // sees the wait screen (first test) or the break screen, and the test isn't shown, so a stop then means the test never began.
+  // sees the wait screen, and the test isn't shown, so a stop then means the test never began.
   const begun = status.holdsReleased >= 1;
   const answeringNotBegun = status.stopRequested && !begun;
 
@@ -66,13 +65,17 @@ function SequenceRunner({ sequenceId, tests, store, onFinished }: SequenceRunner
     return store.watchTest(id, (next) => setAnswer({ testId: id, status: next }));
   }, [store, id]);
 
+  // A hold already reported is sent again only if it's the one now waiting (one above the released count): after a
+  // Pause (ADR-062) the server's counts drop below the test's, and the test reports the hold it went back to.
+  // A repeat of a hold the server already has is a no-op there.
+  const holdsReleased = status.holdsReleased;
   const handleHoldReached = useCallback(
     (hold: number) => {
-      if (hold <= holdsReported.current) return;
-      holdsReported.current = hold;
+      if (hold <= holdsReported.current && hold !== holdsReleased + 1) return;
+      holdsReported.current = Math.max(holdsReported.current, hold);
       store.reportProgress(id, { event: "holdReached", hold });
     },
-    [store, id],
+    [store, id, holdsReleased],
   );
 
   const handleTimedPartStarted = useCallback(
@@ -174,7 +177,7 @@ function SequenceRunner({ sequenceId, tests, store, onFinished }: SequenceRunner
 
   if (loadFailed) return <TryAgainScreen onTryAgain={tryAgain} />;
 
-  if (!begun) return index === 0 ? <WaitScreen /> : <BreakScreen />;
+  if (!begun) return <WaitScreen />;
 
   return (
     <Test

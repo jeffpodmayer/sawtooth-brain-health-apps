@@ -1,5 +1,5 @@
 // Copies text for a Copy link button. "copied" lasts a second, then the button goes back to Copy link.
-// "failed" stays, so the clinician has time to read what to do instead.
+// "failed" stays, so the administrator has time to read what to do instead.
 
 import { useEffect, useState } from "react";
 

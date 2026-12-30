@@ -2,19 +2,19 @@
 
 - **Test id:** `trail-making`
 - **Spec status:** Draft, 2026-11-06. Items marked ⏳ are working answers,
-  **pending clinician approval**. Build with them; change them if the clinicians say so.
+  **pending administrator approval**. Build with them; change them if the administrators say so.
 - Decisions here follow `claude/assessment-app-brief.md` and `docs/DECISIONS.md`.
 
 ## Source and permission
 
 - **Form and instructions:** NACC Uniform Data Set v4.0, Form C2 worksheets and
   instructions (January 2025), © University of Washington. NACC forms are
-  research-only by default; **the clinicians have NACC permission** to use this
+  research-only by default; **the administrators have NACC permission** to use this
   form in their practice. A copy of the permission goes on file before launch (roadmap 12.2).
 - **The test itself:** from the 1944 U.S. Army Individual Test Battery.
 - **Source file:** `Trail_Making_Test_Digitalize_2.pdf` (6 pages: instructions ×2,
   Sample A, Part A, Sample B, Part B).
-- Norms are applied by the clinicians outside the app. They should match this form version.
+- Norms are applied by the administrators outside the app. They should match this form version.
 
 ## What the client does
 
@@ -44,7 +44,8 @@ new one. Part A is numbers (1 → 25). Part B alternates numbers and letters
   taps do nothing.
 - Each line runs from the outer edge of one circle to the outer edge of the next,
   so the numbers and letters stay readable.
-- No hover highlight on circles.
+- No hover highlight on circles. The mouse pointer becomes a hand over a circle (the same
+  area a click counts in) only while clicks count, as a sign that a click will count.
 - No timer, countdown, error text, help number or end/skip button on screen.
 - If the screen is too small to show the page at a usable size, show a message
   instead of the test. ⏳ Too small means circles under 40 px across, which is about
@@ -56,58 +57,72 @@ new one. Part A is numbers (1 → 25). Part B alternates numbers and letters
   text on any page. The test starts directly on the Sample A page with the voice reading.
 - On every page, the voice reads the instructions straight through. Where the script
   says to point, an arrow appears on that circle **after** the voice says it.
-- If an arrow is the last thing before clicks turn on (the End arrow on Sample A), it
-  stays on screen for about 1.5 s (one setting), then clears as clicks turn on.
+- **Samples' demonstration (W6):** after "then go to 2" (and each later "go to"), an arrow
+  runs from the circle before to that circle. After about 0.8 s it gives way to a line
+  that draws itself between them over about 0.6 s, in a lighter ink than the client's
+  lines. With reduced motion turned on in the computer's settings, the line appears at
+  once. The demonstration lines clear when clicks turn on, so the client draws every
+  line of the sample themselves and the sample's score means the same as before.
+- Each sample ends with "Go ahead." (W5). The arrow on End stays on screen during it,
+  then clears as clicks turn on.
+- If an arrow is ever the last thing before clicks turn on, it stays on screen for about
+  1.5 s (one setting), then clears as clicks turn on.
 - If the screen is too small when a page's instructions are due, they wait until it's
   big enough. If it becomes too small partway through, the voice stops, and that page's
   instructions start again from the top once the screen is OK.
 - Nothing waits for a click during the instructions. Circles can't be clicked while
   the voice reads them. The client starts clicking when the voice finishes.
-- The timed parts end their instructions with ⏳ "Begin." The timer starts when
-  that clip ends.
+- The timed parts end their instructions with ⏳ "Begin.", after a 2-second pause. The
+  timer starts when that clip ends.
 
 ## Flow
 
 1. **Sample A page:** instructions with arrows → client completes the sample (untimed).
 2. **Part A page:** instructions with arrows → "Begin." → timer starts → client
    completes the trail, or time runs out at 150 s.
-3. ⏳ **Alphabet check:** done by the clinician before the test (see "Alphabet pre-test").
+3. ⏳ **Alphabet check:** done by the administrator before the test (see "Alphabet pre-test").
 4. **Sample B page:** instructions with arrows → client completes the sample (untimed).
 5. **Part B page:** instructions with arrows → "Begin." → timer starts → client
    completes the trail, or time runs out at 300 s.
-6. `onComplete` returns the result. The sequence runner shows the break screen.
+6. `onComplete` returns the result. The sequence runner shows the wait screen.
 
 Each finished page moves to the next automatically, after a short pause
 (about 1.5 s; one setting). The source has no spoken line for these moves.
-Practice rules are below. The clinician can end the test at any point from
-the dashboard (see "Stopped by the clinician").
+Practice rules are below. The administrator can end the test at any point from
+the dashboard (see "Stopped by the administrator").
 
 ## Script
 
 **Rule:** the NACC wording, word for word, except the ⏳ adaptations listed here.
 The exact lines, with IDs, live in `script.json`. This section is the human-readable version.
 
-### ⏳ Adaptations (pending clinician approval)
+### ⏳ Adaptations (pending administrator approval)
 
 | #   | NACC wording                                                            | App wording                                           | Why                                                                                    |
 | --- | ----------------------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | W1  | "Please take the pencil and draw a line"                                | "Please click to draw a line"                         | Clients click; there's no pencil.                                                      |
 | W2  | "Please try not to lift the pencil as you move from one … to the next." | _(removed)_                                           | Doesn't apply to clicking.                                                             |
-| W3  | _(none)_                                                                | "Begin." at the end of each timed part's instructions | The NACC test scripts have no start word. The clinicians asked for "Go or Begin" (T4). |
+| W3  | _(none)_                                                                | "Begin." at the end of each timed part's instructions | The NACC test scripts have no start word. The administrators asked for "Go or Begin" (T4). |
 | W4  | "[point to …]"                                                          | An arrow on that circle, after the words              | Stands in for the examiner's pointing.                                                 |
+| W5  | _(none)_                                                                | "Go ahead." at the end of each sample's instructions  | The administrators asked for a cue to start (2026-11-20).                              |
+| W6  | "[point to …]" after each "go to" on the samples                        | An arrow from the circle before to that circle, then the line drawn between them | The administrators asked to see 1 → 2 → 3 drawn (2026-11-20). Replaces W4 for those steps. |
+| W7  | "That one was not correct." on a sample error                           | "You were at number 3. What is the next number?", a pause, then the arrow and "Please start here and continue." | The administrators asked for it (2026-11-20); it follows the NACC sample script. |
+
+W5, W6 and W7 were asked for by the administrators on 2026-11-20. W1–W4 are still pending.
 
 ### Sample A
 
 > There are numbers in circles on this page. Please click to draw a line from one
 > number to the next, in order. Start at 1 **[arrow on 1]**, then go to 2
-> **[arrow on 2]**, then go to 3 **[arrow on 3]** and so on. Work as quickly as you
-> can. Begin here **[arrow on Begin (1)]** and end here **[arrow on End (8)]**.
+> **[arrow from 1 to 2, then the line drawn]**, then go to 3 **[arrow from 2 to 3, then
+> the line drawn]** and so on. Work as quickly as you can. Begin here
+> **[arrow on Begin (1)]** and end here **[arrow on End (8)]**. Go ahead.
 
 ### Part A (timed)
 
 > On this page there are more numbers in circles. Please click to draw a line from
 > one circle to the next, in order. Start at 1 **[arrow on Begin]** and end here
-> **[arrow on End]**. Work as quickly as you can. ⏳ Begin.
+> **[arrow on End]**. Work as quickly as you can. **[2-second pause]** ⏳ Begin.
 
 The NACC note applies: the test instructions say "circle," not "number."
 
@@ -115,16 +130,17 @@ The NACC note applies: the test instructions say "circle," not "number."
 
 > There are numbers and letters in circles on this page. Please click to draw a line,
 > alternating in order between the numbers and letters. Start at number 1
-> **[arrow on 1]**, then go to the first letter, A **[arrow on A]**, then go to the
-> next number, 2 **[arrow on 2]**, and then the next letter, B **[arrow on B]**, and
-> so on. Work as quickly as you can.
+> **[arrow on 1]**, then go to the first letter, A **[arrow from 1 to A, then the line
+> drawn]**, then go to the next number, 2 **[arrow from A to 2, then the line drawn]**,
+> and then the next letter, B **[arrow from 2 to B, then the line drawn]**, and so on.
+> Work as quickly as you can. Go ahead.
 
 ### Part B (timed)
 
 > On this page, there are more numbers and letters in circles. Please click to draw a
 > line from one circle to the next, alternating in order between the numbers and
 > letters. Start at 1 **[arrow on Begin]** and end here **[arrow on End]**. Work as
-> quickly as you can. ⏳ Begin.
+> quickly as you can. **[2-second pause]** ⏳ Begin.
 
 ## Errors
 
@@ -143,11 +159,16 @@ samples and the timed parts:
   - A wrong click counts as an error and gets its slashed line. The voice carries on
     without restarting.
 - No error text on screen (T2).
-- ⏳ **Samples use the same response.** The NACC sample script is a spoken exchange
-  ("You were at number 2. What is the next number?", then wait for the answer).
-  The app can't hear answers, so it uses the test's error response instead.
-- **A wrong first click** (before circle 1 is reached) has no line to slash: the voice
-  steps and the arrow on circle 1 still happen.
+- **Samples ask where the client was (W7).** Once a circle has been reached, a wrong click on
+  a sample gets, instead of steps 2–4: the slashed line, then **"You were at number 3. What is
+  the next number?"** (on Sample B, "number" or "letter" for both, e.g. "You were at letter B.
+  What is the next number?"), a 2.5-second pause, the arrow on the last correct circle and
+  **"Please start here and continue."** This follows the NACC sample script; the app can't
+  hear the answer, so it pauses instead. A correct click at any point, the pause included,
+  ends it at once. The timed parts keep the standard response, since a question and a pause
+  inside the clock would change what they measure.
+- **A wrong first click** (before circle 1 is reached) has no line to slash: the standard
+  voice steps and the arrow on circle 1 still happen, on the samples too.
 - **Clicking the last correct circle again** is ignored (treated as a double-click).
 - ⏳ **Clicking the same wrong circle twice in a row** is ignored (treated as a
   double-click). Going back to it after a correct click, or after a different wrong
@@ -174,13 +195,13 @@ samples and the timed parts:
 
 - **No automatic failure.** A sample has no limit on errors or time, and it doesn't
   restart. The client keeps going until the sample is finished (ADR-032).
-- **Only the clinician can end a sample early,** from the dashboard (see "Stopped by the clinician").
-- **Skip Part A (NACC):** if the client can't complete Sample A, the clinician clicks Skip Part A, any time
+- **Only the administrator can end a sample early,** from the dashboard (see "Stopped by the administrator").
+- **Skip Part A (NACC):** if the client can't complete Sample A, the administrator clicks Skip Part A, any time
   from Sample A until Part A finishes (ADR-055). Before Part A's clock starts, Part A is not given (code 996).
   During the timed Part A, what was done is kept, as a stop with code 996 (shown as "(skipped)"), with its
   sheet. Sample A is not passed (passed, if the skip came once it was finished), and the client goes to the
-  break screen and then Sample B as usual.
-- **If the client can't complete Sample B,** the clinician uses Discontinue with Unable to complete: Part B is
+  wait screen and then Sample B as usual.
+- **If the client can't complete Sample B,** the administrator uses Discontinue with Unable to complete: Part B is
   not given (code 996) and the test ends.
 - Each sample is scored (time, lines and errors) and its sheet is kept (ADR-056). Its outcome, passed or
   not, still doesn't change how the test runs.
@@ -190,9 +211,9 @@ samples and the timed parts:
 The NACC instructions check the alphabet before Part B: "Please tell me the
 alphabet starting with the letter A." The app can't hear, so:
 
-- **The clinician does it on the video call before the client starts the test.**
+- **The administrator does it on the video call before the client starts the test.**
 - If the client doesn't pass (by the NACC rule: 3+ errors, or any error on a second
-  try), the clinician ends the test from the dashboard once Part A is done, with
+  try), the administrator ends the test from the dashboard once Part A is done, with
   the stop reason **"Alphabet check not passed (997)."** Part A's result is kept;
   Part B is recorded as not given (997).
 
@@ -226,7 +247,7 @@ ended before reaching it. A `notGiven` part has only `status` and `code`.
   a sample's clicks were allowed), position on the page,
   which circle (if any), and the outcome: correct, error, or ignored (outside a
   circle, double-click). Clicks during the instructions are blocked and not logged.
-- **Stop point (`stop`):** where a clinician's stop found the test: the page, its stage
+- **Stop point (`stop`):** where an administrator's stop found the test: the page, its stage
   and, if a timed part's clock was running, ms from "Begin." to the stop. Empty if the
   test wasn't stopped. The server re-scores a partial result from this.
 - **Audio log:** when each clip started and ended.
@@ -237,7 +258,15 @@ ended before reaching it. A `notGiven` part has only `status` and `code`.
   slashed (T13): both samples as well as both timed parts, kept in case the clinic needs them (ADR-055).
   A page cut short by a stop or a skip is kept as it stood. A page never started has no sheet.
 
-## Stopped by the clinician
+## Paused by the administrator (ADR-062)
+
+- During Part A or Part B (from its instructions until it finishes), the administrator can Pause. The voice and clicks stop at
+  once and the wait screen shows. That attempt is thrown away: its clicks or answers, clock and sheet. The finished
+  sample or practice is kept.
+- The administrator's Restart gives the part again from its instructions. Only the last attempt is scored.
+- Each restart is listed in raw data (`restarts`: the part and when, on the test's clock).
+
+## Stopped by the administrator
 
 - The voice stops, clicking stops and the current part is marked `stopped` with
   its partial counts and elapsed time.
@@ -257,21 +286,21 @@ ended before reaching it. A `notGiven` part has only `status` and `code`.
 
 ## Who decides what
 
-**The app decides** (change here, no clinician sign-off needed):
+**The app decides** (change here, no administrator sign-off needed):
 
 - Click rules: inside the circle only, double-clicks ignored, no clicks during the instructions
 - Arrow timing, the 1.5 s pause between pages
 - Storing milliseconds; the format of the click log
 - Page scaling and the too-small-screen message
 
-**The clinicians decide** (every ⏳ in this file):
+**The administrators decide** (every ⏳ in this file):
 
 - Wording changes W1–W3, and voice-only instructions
 - The sample error response, and having no automatic limit on a sample
 - Codes 996/997 and the alphabet check process
 - How time is reported
 
-## Questions for the clinicians
+## Questions for the administrators
 
 1. Is "Please click to draw a line" OK instead of "Please take the pencil and draw
    a line"? And OK to drop "Please try not to lift the pencil…"? This is fine.
@@ -338,7 +367,7 @@ make them fit less well:
 
 - **Clicking, not drawing.** Time depends on mouse or trackpad skill, which varies
   widely in older adults. Some will be slower than on paper, some faster.
-- **Mouse vs. trackpad** can't be told apart by the browser. Clinicians may want
+- **Mouse vs. trackpad** can't be told apart by the browser. Administrators may want
   to note which one the client used.
 - **Screen size** changes how big the circles look and how far apart they are.
   Screen size is saved with each result for this reason.
@@ -347,5 +376,5 @@ make them fit less well:
   correct click stops it sooner.
 - **Wording and delivery:** the ⏳ changes, voice-only instructions and an exact
   timer start (instead of a stopwatch) all differ from the paper procedure.
-- **What it means:** clinicians should judge whether paper norms apply, and may want
+- **What it means:** administrators should judge whether paper norms apply, and may want
   to read scores more cautiously or build their own reference data over time.

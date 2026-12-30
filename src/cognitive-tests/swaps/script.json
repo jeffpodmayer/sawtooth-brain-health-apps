@@ -1,20 +1,23 @@
 {
   "testId": "swaps",
-  "scriptVersion": "0.1.0",
+  "scriptVersion": "0.2.0",
   "source": "SWAPS Standard General Instructions (rvsd 7.12.21) and SWAPS Recall form, Cullum 2012",
   "notes": [
     "Spoken lines are played in order; each line is one audio clip named by its id.",
     "Joining a section's spoken lines with single spaces gives the source wording, minus the adaptations listed below.",
     "An arrow replaces the previous arrow. A highlight stays until the next highlight or until input is enabled.",
-    "Targets: item:N is grid item N (1-81, left to right, top to bottom); key:<symbol> is the number inside that symbol in the key; recall:<symbol> is a recall symbol; key:correct and item:current follow the selected box (the right number in the key, and the box itself); key:all is the whole key row; recall:all is all the recall symbols.",
+    "Targets: finished is the Finished button on the recall screen; item:N is grid item N (1-81, left to right, top to bottom); pad:N is number N on the keypad below the form and pad:all the whole keypad; key:<symbol> is the number inside that symbol in the key; recall:<symbol> is a recall symbol; key:correct and item:current follow the selected box (the right number in the key, and the box itself); key:all is the whole key row; recall:all is all the recall symbols.",
     "The recall form's final colon is spoken as a full stop (punctuation only)."
   ],
+  "screenText": {
+    "finished": "Finished"
+  },
   "adaptations": [
     {
       "id": "SW1",
-      "status": "pending",
+      "status": "approved",
       "change": "add",
-      "appText": "This number goes with this symbol.",
+      "appText": "That's incorrect. This number goes with this symbol.",
       "basedOn": "Demo lines: 'This number (point to the number inside symbol) goes with this symbol, so I would put it here like this.'"
     },
     {
@@ -23,6 +26,51 @@
       "change": "replace",
       "sourceText": "Write in the numbers",
       "appText": "Fill in the numbers"
+    },
+    {
+      "id": "SW3",
+      "status": "approved",
+      "change": "add",
+      "appText": "[arrow on the keypad] Please click the numbers on the keypad below to fill them in.",
+      "basedOn": "Administrators' feedback (2026-11-20): add to the directions to use the keypad at the bottom of the screen with the mouse. Wording and arrow from Jeff (2026-12-30)."
+    },
+    {
+      "id": "SW4",
+      "status": "approved",
+      "change": "replace",
+      "sourceText": "Begin!",
+      "appText": "Begin.",
+      "basedOn": "Administrators' feedback (2026-11-20): no exclamation marks."
+    },
+    {
+      "id": "SW5",
+      "status": "approved",
+      "change": "move",
+      "appText": "Good.",
+      "basedOn": "Administrators' feedback (2026-11-20): say 'Good.' at the end of practice, before the administrator's Continue, not at the start of the test instructions."
+    },
+    {
+      "id": "SW6",
+      "status": "approved",
+      "change": "replace",
+      "sourceText": "so I would put it here like this.",
+      "appText": "so I would click the corresponding number on the keypad below, like this. [arrow on that number on the keypad, a short pause, then the number fills in]",
+      "basedOn": "Jeff (2026-12-30), following the administrators' request to show clients the keypad: in each of the 3 demo items."
+    },
+    {
+      "id": "SW7",
+      "status": "approved",
+      "change": "replace",
+      "sourceText": "Stop here.",
+      "appText": "Please stop after this one.",
+      "basedOn": "Jeff (2026-12-30): 'Stop here.' on its own sounded abrasive."
+    },
+    {
+      "id": "SW8",
+      "status": "approved",
+      "change": "add",
+      "appText": "[arrow on the Finished button] When you have completed this task, click the 'Finished' button. (Recall has no time limit; it ends when the client clicks Finished, once every symbol has an answer.)",
+      "basedOn": "Administrators' feedback (2026-11-20): on recall, put a 'finished' button and add instructions, 'when you have completed this task click the finished button'; no time limit."
     }
   ],
   "sections": {
@@ -74,8 +122,12 @@
       {
         "id": "de-06",
         "type": "spoken",
-        "text": "goes with this symbol, so I would put it here like this."
+        "text": "goes with this symbol, so I would click the corresponding number on the keypad below, like this.",
+        "adaptation": "SW6",
+        "sourceText": "goes with this symbol, so I would put it here like this."
       },
+      { "id": "de-06a", "type": "action", "action": "arrow", "target": "pad:7" },
+      { "id": "de-06b", "type": "action", "action": "pause", "ms": 1000 },
       {
         "id": "de-07",
         "type": "action",
@@ -113,8 +165,12 @@
       {
         "id": "de-13",
         "type": "spoken",
-        "text": "goes with this symbol, so I would put it here like this."
+        "text": "goes with this symbol, so I would click the corresponding number on the keypad below, like this.",
+        "adaptation": "SW6",
+        "sourceText": "goes with this symbol, so I would put it here like this."
       },
+      { "id": "de-13a", "type": "action", "action": "arrow", "target": "pad:1" },
+      { "id": "de-13b", "type": "action", "action": "pause", "ms": 1000 },
       {
         "id": "de-14",
         "type": "action",
@@ -152,8 +208,12 @@
       {
         "id": "de-20",
         "type": "spoken",
-        "text": "so I would put it here like this."
+        "text": "so I would click the corresponding number on the keypad below, like this.",
+        "adaptation": "SW6",
+        "sourceText": "so I would put it here like this."
       },
+      { "id": "de-20a", "type": "action", "action": "arrow", "target": "pad:6" },
+      { "id": "de-20b", "type": "action", "action": "pause", "ms": 1000 },
       {
         "id": "de-21",
         "type": "action",
@@ -168,13 +228,20 @@
         "type": "spoken",
         "text": "Now you do the rest of these, in the gray box."
       },
+      { "id": "pr-01b", "type": "action", "action": "arrow", "target": "pad:all" },
+      {
+        "id": "pr-01a",
+        "type": "spoken",
+        "text": "Please click the numbers on the keypad below to fill them in.",
+        "adaptation": "SW3"
+      },
       {
         "id": "pr-03",
         "type": "action",
         "action": "arrow",
         "target": "item:6"
       },
-      { "id": "pr-02", "type": "spoken", "text": "Stop here." },
+      { "id": "pr-02", "type": "spoken", "text": "Please stop after this one.", "adaptation": "SW7", "sourceText": "Stop here." },
       {
         "id": "pr-04",
         "type": "action",
@@ -184,6 +251,12 @@
       { "id": "pr-05", "type": "action", "action": "enableInput" }
     ],
     "practiceFeedback": [
+      {
+        "id": "pf-00",
+        "type": "spoken",
+        "text": "That's incorrect.",
+        "adaptation": "SW1"
+      },
       {
         "id": "pf-01",
         "type": "action",
@@ -222,8 +295,10 @@
       },
       { "id": "pf-06", "type": "action", "action": "enableInput" }
     ],
+    "practiceDone": [
+      { "id": "pd-01", "type": "spoken", "text": "Good.", "adaptation": "SW5" }
+    ],
     "test": [
-      { "id": "te-01", "type": "spoken", "text": "Good." },
       {
         "id": "te-02",
         "type": "spoken",
@@ -257,7 +332,7 @@
       },
       { "id": "te-10", "type": "spoken", "text": "Ready?" },
       { "id": "te-11", "type": "action", "action": "pause", "ms": 1000 },
-      { "id": "te-12", "type": "spoken", "text": "Begin!" },
+      { "id": "te-12", "type": "spoken", "text": "Begin.", "adaptation": "SW4", "sourceText": "Begin!" },
       {
         "id": "te-13",
         "type": "action",
@@ -291,18 +366,20 @@
         "type": "spoken",
         "text": "It is ok to guess if you are not sure."
       },
+      { "id": "rc-03b", "type": "action", "action": "arrow", "target": "finished" },
+      {
+        "id": "rc-03a",
+        "type": "spoken",
+        "text": "When you have completed this task, click the 'Finished' button.",
+        "adaptation": "SW8"
+      },
       {
         "id": "rc-04",
         "type": "action",
         "action": "select",
         "target": "recall:square"
       },
-      {
-        "id": "rc-05",
-        "type": "action",
-        "action": "startTimer",
-        "seconds": 60
-      },
+      { "id": "rc-05", "type": "action", "action": "startTimer" },
       { "id": "rc-06", "type": "action", "action": "enableInput" }
     ]
   }

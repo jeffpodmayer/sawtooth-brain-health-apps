@@ -1,4 +1,4 @@
-// Shows the dashboard's pages only to a signed-in clinician. Anyone else goes to sign-in.
+// Shows the dashboard's pages only to a signed-in administrator. Anyone else goes to sign-in.
 
 import { Navigate, Outlet } from "react-router";
 import { useSession } from "./useSession";

@@ -36,13 +36,14 @@ async function save(body: Record<string, unknown>): Promise<SaveOutcome> {
   throw new Error(`save-result answered ${response.status}`);
 }
 
-export function createResultStore(token: string): ResultStore {
+// runs: each test's run from the link check, sent with its result so a stale save is refused (ADR-063).
+export function createResultStore(token: string, runs: Record<string, number> = {}): ResultStore {
   const progress = createProgressQueue((testId, report) => reportProgress(token, testId, report));
 
   return {
-    saveResult: (result, screen) => save({ token, result, screen }),
+    saveResult: (result, screen) => save({ token, run: runs[result.testId] ?? 0, result, screen }),
 
-    saveNotBegun: (testId) => save({ token, notBegun: { testId } }),
+    saveNotBegun: (testId) => save({ token, run: runs[testId] ?? 0, notBegun: { testId } }),
 
     reportProgress: (testId, report) => progress.add(testId, report),
 

@@ -13,6 +13,8 @@ type RecallPageProps = {
   answers: Answers;
   selected: number | null;
   allHighlighted?: boolean;
+  // True while the symbols can be pressed; they show a hand pointer.
+  pressable?: boolean;
   onSymbolPress?: (place: number) => void;
 };
 
@@ -23,7 +25,7 @@ function selectionSquare(place: number) {
   return { x: x - recallSelectionSize / 2, y: y - recallSelectionSize / 2, width: recallSelectionSize, height: recallSelectionSize };
 }
 
-function RecallPage({ answers, selected, allHighlighted = false, onSymbolPress }: RecallPageProps) {
+function RecallPage({ answers, selected, allHighlighted = false, pressable = false, onSymbolPress }: RecallPageProps) {
   const outlined = allHighlighted ? places : places.filter((place) => place === selected);
 
   function handlePointerDown(event: PointerEvent<SVGRectElement>, place: number) {
@@ -51,7 +53,13 @@ function RecallPage({ answers, selected, allHighlighted = false, onSymbolPress }
       ))}
 
       {places.map((place) => (
-        <rect key={place} {...selectionSquare(place)} fill="transparent" onPointerDown={(event) => handlePointerDown(event, place)} />
+        <rect
+          key={place}
+          {...selectionSquare(place)}
+          fill="transparent"
+          className={pressable ? "cursor-pointer" : undefined}
+          onPointerDown={(event) => handlePointerDown(event, place)}
+        />
       ))}
     </svg>
   );

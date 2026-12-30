@@ -19,7 +19,7 @@ export function LiveDot({ waiting }: { waiting: boolean }) {
 }
 
 // m:ss since the timed part started, ticking each second; frozen at the stop request once one is sent.
-// The start comes from the server's clock and "now" from the clinician's, so it can be off by the difference
+// The start comes from the server's clock and "now" from the administrator's, so it can be off by the difference
 // between them. That's fine for a display; nothing measured or scored uses it (ADR-048).
 export function TimedCounter({ startedAt, stoppedAt }: { startedAt: string; stoppedAt: string | null }) {
   const [now, setNow] = useState(() => Date.now());

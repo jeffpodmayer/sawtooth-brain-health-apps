@@ -44,6 +44,18 @@
     }
   }
 
+  /* Trail Making's demonstration line drawing itself from one circle to the next (W6). The line sets
+     --line-length; reduced motion turns the animation off and shows the whole line at once. */
+  --animate-draw-line: draw-line 0.6s ease-out both;
+  @keyframes draw-line {
+    from {
+      stroke-dashoffset: var(--line-length);
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
   /* Three dots fading in turn after "Ending" (roadmap 9.1). */
   --animate-loading-dot: loading-dot 1.4s ease-in-out infinite;
   @keyframes loading-dot {

@@ -1,7 +1,7 @@
 # Sawtooth Assessment App
 
 Online cognitive tests for Sawtooth Brain Health Institute. Clients take the tests at home in a browser
-while a clinician watches over a video call. Clinicians sign in to a dashboard to set up test sequences
+while an administrator watches over a video call. Administrators sign in to a dashboard to set up test sequences
 and review results.
 
 Built with TypeScript, React, Vite and Tailwind CSS, with Supabase for the database, sign-in, storage
@@ -30,7 +30,7 @@ npm run lint        # ESLint
 ## Where things are
 
 - `src/client/`: the client's screens (opened from a link)
-- `src/dashboard/`: the clinicians' dashboard
+- `src/dashboard/`: the administrators' dashboard
 - `src/cognitive-tests/`: one folder per cognitive test, with its spec, wording, screens and scoring
 - `src/shared/`: code used by both sides
 - `supabase/`: database migrations and server functions

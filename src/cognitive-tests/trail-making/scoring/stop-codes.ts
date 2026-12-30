@@ -1,5 +1,5 @@
-// Adds the NACC codes to a stopped test's scores (ADR-049, SPEC: Stopped by the clinician). Pure.
-// The browser never knows the clinician's reason, so save-result adds these on the server, after the
+// Adds the NACC codes to a stopped test's scores (ADR-049, SPEC: Stopped by the administrator). Pure.
+// The browser never knows the administrator's reason, so save-result adds these on the server, after the
 // browser-versus-server check:
 // - 996 on the timed part after a sample, for Unable to complete during that sample, its instructions,
 //   the pause after it or the wait before the timed part.

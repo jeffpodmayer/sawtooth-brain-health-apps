@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextFlow, startFlow, type Flow } from "./page-flow";
+import { nextFlow, partToRestart, startFlow, type Flow } from "./page-flow";
 
 function at(pageIndex: number, phase: Flow["phase"]): Flow {
   return { pageIndex, phase };
@@ -97,5 +97,32 @@ describe("Skip Part A", () => {
     ["once the test is done", { pageIndex: 1, phase: "done" }],
   ] as const)("does nothing %s", (_, flow) => {
     expect(nextFlow(flow, "skipped")).toEqual(flow);
+  });
+});
+
+describe("restarting a timed part after a Pause (ADR-062)", () => {
+  it("finds the timed part being given, from its instructions until the wait after it", () => {
+    expect(partToRestart({ pageIndex: 1, phase: "instructions" })).toBe("partA");
+    expect(partToRestart({ pageIndex: 1, phase: "test" })).toBe("partA");
+    expect(partToRestart({ pageIndex: 1, phase: "finished" })).toBe("partA");
+    expect(partToRestart({ pageIndex: 2, phase: "waiting" })).toBe("partA");
+    expect(partToRestart({ pageIndex: 3, phase: "test" })).toBe("partB");
+  });
+
+  it("has nothing to restart on a sample, at the wait before a part, or once the test is done", () => {
+    expect(partToRestart({ pageIndex: 0, phase: "practice" })).toBeNull();
+    expect(partToRestart({ pageIndex: 1, phase: "waiting" })).toBeNull();
+    expect(partToRestart({ pageIndex: 2, phase: "practice" })).toBeNull();
+    expect(partToRestart({ pageIndex: 3, phase: "done" })).toBeNull();
+  });
+
+  it("goes back to the wait before that part", () => {
+    expect(nextFlow({ pageIndex: 1, phase: "test" }, "restarted")).toEqual({ pageIndex: 1, phase: "waiting" });
+    expect(nextFlow({ pageIndex: 2, phase: "waiting" }, "restarted")).toEqual({ pageIndex: 1, phase: "waiting" });
+    expect(nextFlow({ pageIndex: 3, phase: "instructions" }, "restarted")).toEqual({ pageIndex: 3, phase: "waiting" });
+  });
+
+  it("changes nothing where there's no part to restart", () => {
+    expect(nextFlow({ pageIndex: 0, phase: "practice" }, "restarted")).toEqual({ pageIndex: 0, phase: "practice" });
   });
 });

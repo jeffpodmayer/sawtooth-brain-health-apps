@@ -1,12 +1,18 @@
 // Draws one Trail Making page. The viewBox matches the grid in page-layouts.ts,
 // so the browser scales the whole page to fit the screen.
 
-import type { PointerEvent } from "react";
+import type { CSSProperties, PointerEvent } from "react";
 import { lineBetween } from "./line-between";
-import { arrowTo, slashAcross } from "./marks";
-import { circleOutlineWidth, circleRadius, pageSize, type PageLayout, type Point } from "./page-layouts";
+import { arrowBetween, arrowTo, slashAcross } from "./marks";
+import { circleOuterRadius, circleOutlineWidth, circleRadius, pageSize, type PageLayout, type Point } from "./page-layouts";
 
 export type WrongLine = {
+  from: string;
+  to: string;
+};
+
+// One step of the samples' demonstration (W6): from one circle to the next.
+export type DemoStep = {
   from: string;
   to: string;
 };
@@ -16,10 +22,24 @@ type TrailPageProps = {
   connected?: readonly string[];
   wrongLines?: readonly WrongLine[];
   arrowOn?: string | null;
+  // The samples' demonstration: an arrow from one circle to the next, and the lines drawn so far.
+  arrowBetweenOn?: DemoStep | null;
+  demoLines?: readonly DemoStep[];
+  // True while clicks count; circles then show a hand pointer over the same area a click counts in.
+  clickable?: boolean;
   onPress?: (point: Point) => void;
 };
 
-function TrailPage({ layout, connected = [], wrongLines = [], arrowOn = null, onPress }: TrailPageProps) {
+function TrailPage({
+  layout,
+  connected = [],
+  wrongLines = [],
+  arrowOn = null,
+  arrowBetweenOn = null,
+  demoLines = [],
+  clickable = false,
+  onPress,
+}: TrailPageProps) {
   const { box, beginLabel, endLabel, circles } = layout;
 
   function circleWithId(id: string) {
@@ -30,7 +50,12 @@ function TrailPage({ layout, connected = [], wrongLines = [], arrowOn = null, on
   }
 
   const connectedCircles = connected.map(circleWithId);
-  const arrow = arrowOn === null ? null : arrowTo(circleWithId(arrowOn));
+  const arrow =
+    arrowBetweenOn !== null
+      ? arrowBetween(circleWithId(arrowBetweenOn.from), circleWithId(arrowBetweenOn.to))
+      : arrowOn !== null
+        ? arrowTo(circleWithId(arrowOn))
+        : null;
 
   function handlePointerDown(event: PointerEvent<SVGSVGElement>) {
     const screenToPage = event.currentTarget.getScreenCTM()?.inverse();
@@ -68,6 +93,23 @@ function TrailPage({ layout, connected = [], wrongLines = [], arrowOn = null, on
         End
       </text>
 
+      {/* Each demonstration line draws itself once, when it first appears; a lighter ink marks it as an example. */}
+      {demoLines.map(({ from, to }) => {
+        const line = lineBetween(circleWithId(from), circleWithId(to));
+        const length = Math.hypot(line.x2 - line.x1, line.y2 - line.y1);
+
+        return (
+          <line
+            key={`${from}-${to}`}
+            {...line}
+            strokeWidth={3}
+            strokeDasharray={length}
+            style={{ "--line-length": length } as CSSProperties}
+            className="stroke-ink-muted animate-draw-line motion-reduce:animate-none"
+          />
+        );
+      })}
+
       {connectedCircles.slice(1).map((circle, index) => (
         <line key={circle.id} {...lineBetween(connectedCircles[index], circle)} strokeWidth={3} className="stroke-ink" />
       ))}
@@ -91,6 +133,11 @@ function TrailPage({ layout, connected = [], wrongLines = [], arrowOn = null, on
           </text>
         </g>
       ))}
+
+      {clickable &&
+        circles.map((circle) => (
+          <circle key={circle.id} cx={circle.x} cy={circle.y} r={circleOuterRadius} fill="transparent" className="cursor-pointer" />
+        ))}
 
       {arrow && (
         <g>

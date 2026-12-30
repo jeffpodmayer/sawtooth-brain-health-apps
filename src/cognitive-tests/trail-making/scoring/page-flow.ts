@@ -1,5 +1,5 @@
 // Which page the test is on and what stage that page is at. Pure: same inputs, same answer.
-// Each page starts "waiting": the hold before it, until the clinician's Continue (ADR-050).
+// Each page starts "waiting": the hold before it, until the administrator's Continue (ADR-050).
 
 export const pages = ["sampleA", "partA", "sampleB", "partB"] as const;
 
@@ -8,7 +8,15 @@ export type Flow = {
   phase: "waiting" | "instructions" | "practice" | "test" | "finished" | "done";
 };
 
-export type FlowEvent = "released" | "clicksEnabled" | "pageCompleted" | "timeUp" | "pauseOver" | "stopped" | "skipped";
+export type FlowEvent =
+  | "released"
+  | "clicksEnabled"
+  | "pageCompleted"
+  | "timeUp"
+  | "pauseOver"
+  | "stopped"
+  | "skipped"
+  | "restarted";
 
 export const startFlow: Flow = { pageIndex: 0, phase: "waiting" };
 
@@ -18,6 +26,23 @@ export function canSkipPartA({ pageIndex, phase }: Flow): boolean {
   const inSampleA = pageIndex === 0 && phase !== "waiting" && phase !== "done";
   const inPartA = pageIndex === 1 && (phase === "waiting" || phase === "instructions" || phase === "test");
   return inSampleA || inPartA;
+}
+
+// The timed part a Pause would give again (ADR-062): the part being given, from its instructions until the wait
+// after it (in case the part finished just before the Pause reached this tab). Null on a sample, at the wait
+// before a part, or once the test is done.
+export function partToRestart({ pageIndex, phase }: Flow): "partA" | "partB" | null {
+  const isTimed = (index: number) => pages[index] === "partA" || pages[index] === "partB";
+
+  if ((phase === "instructions" || phase === "test" || phase === "finished") && isTimed(pageIndex)) {
+    return pages[pageIndex] as "partA" | "partB";
+  }
+
+  if (phase === "waiting" && pageIndex > 0 && isTimed(pageIndex - 1)) {
+    return pages[pageIndex - 1] as "partA" | "partB";
+  }
+
+  return null;
 }
 
 export function nextFlow(flow: Flow, event: FlowEvent): Flow {
@@ -31,6 +56,12 @@ export function nextFlow(flow: Flow, event: FlowEvent): Flow {
   // Sample B. Before Sample A starts, or once Part A is finished, it changes nothing.
   if (event === "skipped") {
     return canSkipPartA(flow) ? { pageIndex: 2, phase: "waiting" } : flow;
+  }
+
+  // A Pause: back to the wait before the part, which is given again from its instructions after Continue.
+  if (event === "restarted") {
+    const part = partToRestart(flow);
+    return part === null ? flow : { pageIndex: pages.indexOf(part), phase: "waiting" };
   }
 
   if (event === "released" && phase === "waiting") {

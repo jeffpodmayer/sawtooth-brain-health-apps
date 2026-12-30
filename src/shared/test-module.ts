@@ -47,19 +47,22 @@ export type CsvRow = { part: string; status: string; values: Record<string, numb
 export type TestProps = {
   sequenceId: string;
 
-  // Turns true when a clinician stops the test. The test then stops its voice
+  // Turns true when an administrator stops the test. The test then stops its voice
   // and clicks, and calls onComplete with its partial result.
   stopRequested: boolean;
 
-  // How many of the test's holds the clinician has released with Continue (ADR-049, ADR-050).
-  // Starts at 0. The test waits before step n until this reaches n.
+  // How many of the test's holds the administrator has released with Continue (ADR-049, ADR-050).
+  // Starts at 0. The test waits before step n until this reaches n. It drops by one when the administrator
+  // pauses a part the test declared in its restarts (ADR-062): the test then throws away that part's attempt,
+  // goes back to the hold before it, reports that hold again and gives the part again once it's released.
   holdsReleased: number;
 
-  // The key of a step the clinician skipped (ADR-055), one the test declared in its skips, or null.
+  // The key of a step the administrator skipped (ADR-055), one the test declared in its skips, or null.
   // The shared layer passes it along without reading it. A test with no skips ignores it.
   skipRequested: string | null;
 
-  // Called when the test reaches hold n (1 for the first), with the finished step left on screen.
+  // Called when the test reaches hold n (1 for the first). Until it's released, the test shows the wait screen
+  // or its finished step, as it chooses (ADR-059).
   // Must keep the same identity between renders.
   onHoldReached: (hold: number) => void;
 

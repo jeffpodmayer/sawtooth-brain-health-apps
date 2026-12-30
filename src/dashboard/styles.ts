@@ -11,7 +11,8 @@ const focusRingInset = "focus-visible:outline-3 focus-visible:-outline-offset-4 
 
 const looks = {
   primary: "bg-accent text-white hover:bg-accent-strong",
-  secondary: "border border-accent bg-surface text-accent hover:bg-hover",
+  // Its hover is a teal tint, darker than the band behind a test's name (bg-band), so it doesn't vanish there.
+  secondary: "border border-accent bg-surface text-accent hover:bg-accent/15",
   danger: "bg-danger text-white hover:bg-danger-strong",
   dangerOutline: "border border-danger bg-surface text-danger hover:bg-danger-tint",
 };

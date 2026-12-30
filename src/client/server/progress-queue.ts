@@ -1,7 +1,7 @@
 // Sends the running test's progress reports one at a time, in order (roadmap 9.5).
 // Order matters: the server refuses a timed part before the test began, and a hold out of turn.
 // A report that fails is sent again after a short wait, because a lost hold report would leave the
-// clinician without Continue and the client waiting. A refused one is dropped: it would never land.
+// administrator without Continue and the client waiting. A refused one is dropped: it would never land.
 // A failing report is also given up once a report for another test waits behind it: its test is over,
 // and it mustn't hold back the next test's reports.
 

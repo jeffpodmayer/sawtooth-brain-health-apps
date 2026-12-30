@@ -74,17 +74,13 @@ describe("scoreRecall", () => {
     expect(score.correct).toBe(6);
   });
 
-  it("counts an answer exactly at the limit", () => {
-    expect(scoreRecall([answer(60000, "square", 5)], null).correct).toBe(1);
+  it("has no time limit: an answer counts however late it comes (SW8)", () => {
+    const score = scoreRecall([answer(60005, "square", 5), answer(300000, "flag", 6)], null);
+    expect(score.correct).toBe(2);
+    expect(score.blank).toBe(5);
   });
 
-  it("doesn't count an answer after the limit", () => {
-    const score = scoreRecall([answer(60005, "square", 5)], null);
-    expect(score.correct).toBe(0);
-    expect(score.blank).toBe(7);
-  });
-
-  it("keeps the answers so far when a clinician stops recall", () => {
+  it("keeps the answers so far when an administrator stops recall", () => {
     const answers = [answer(1000, "square", 5), answer(2000, "flag", 6)];
     expect(scoreRecall(answers, 5000)).toEqual({
       status: "stopped",
@@ -98,9 +94,9 @@ describe("scoreRecall", () => {
     expect(score.correct).toBe(1);
   });
 
-  it("treats a stop at or after the limit as completed", () => {
-    expect(scoreRecall([], 60000).status).toBe("completed");
-    expect(scoreRecall([], 60003).status).toBe("completed");
+  it("treats a stop during recall as stopped, however late it comes", () => {
+    expect(scoreRecall([], 60000).status).toBe("stopped");
+    expect(scoreRecall([], 300000).status).toBe("stopped");
   });
 
   it("treats a number not on the pad as a wrong answer, not a blank", () => {

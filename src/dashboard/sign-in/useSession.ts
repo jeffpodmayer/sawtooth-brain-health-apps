@@ -1,4 +1,4 @@
-// The signed-in clinician's session: undefined while checking, null when signed out.
+// The signed-in administrator's session: undefined while checking, null when signed out.
 
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";

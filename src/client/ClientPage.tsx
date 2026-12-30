@@ -18,16 +18,17 @@ function LinkNotWorking() {
   return (
     <ClientScreen>
       <h1 className="text-5xl font-bold">This link isn't working</h1>
-      <p className="mt-4">Please tell your clinician.</p>
+      <p className="mt-4">Please tell your administrator.</p>
     </ClientScreen>
   );
 }
 
 function ClientPage() {
   const { token = "" } = useParams();
-  // Saves each result through save-result, with this link's token (roadmap 7.7).
-  const store = useMemo(() => createResultStore(token), [token]);
   const [check, setCheck] = useState<LinkCheck | "checking">("checking");
+  // Saves each result through save-result, with this link's token and each test's run (roadmap 7.7, ADR-063).
+  const runs = check !== "checking" && check.status === "valid" ? check.link.runs : null;
+  const store = useMemo(() => createResultStore(token, runs ?? {}), [token, runs]);
   const [attempt, setAttempt] = useState(0);
   const [heard, setHeard] = useState(false);
   const [finished, setFinished] = useState(false);

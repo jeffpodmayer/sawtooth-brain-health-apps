@@ -1,4 +1,4 @@
-// Turns the whole test's click logs into its scores (SPEC: Scoring, Stopped by the clinician). Pure, like scorePart.
+// Turns the whole test's click logs into its scores (SPEC: Scoring, Stopped by the administrator). Pure, like scorePart.
 
 import { pages, type Flow } from "./page-flow.ts";
 import {
@@ -17,7 +17,7 @@ export type ClickLogs = Record<TimedPart, readonly LoggedClick[]> & Partial<Reco
 
 type Page = (typeof pages)[number];
 
-// Where a clinician's stop found the test. Saved in rawData, so the server can re-score it.
+// Where an administrator's stop found the test. Saved in rawData, so the server can re-score it.
 // stoppedAtMs counts from the end of "Begin." on a timed part, or from when clicking was allowed on a sample.
 // It's null unless a clock was running: a timed part's, or a sample's once its clicks were allowed.
 export type StopPoint = {
@@ -26,7 +26,7 @@ export type StopPoint = {
   stoppedAtMs: number | null;
 };
 
-// Where the clinician's Skip Part A found the test (ADR-055): from Sample A until Part A finishes. Saved in
+// Where the administrator's Skip Part A found the test (ADR-055): from Sample A until Part A finishes. Saved in
 // rawData, so the server can re-score it. NACC: Part A isn't given (code 996), and Sample B is still given.
 // A skip during the timed Part A keeps what was done, as if stopped there, with code 996. stoppedAtMs is
 // counted like a stop's: it's set during Sample A's clicks or the timed Part A, and null otherwise.

@@ -1,4 +1,4 @@
-// The bar across the top of every dashboard page (redesigned at 8.9): the practice name, and the clinician's
+// The bar across the top of every dashboard page (redesigned at 8.9): the practice name, and the administrator's
 // name with Sign out. The client page's breadcrumb leads back to the Clients list.
 
 import { useEffect, useState } from "react";
@@ -13,7 +13,7 @@ function DashboardLayout() {
   const userId = session?.user.id;
   const [me, setMe] = useState<Me | null>(null);
 
-  // The signed-in clinician's name and practice. RLS lets them read only their own practice.
+  // The signed-in administrator's name and practice. RLS lets them read only their own practice.
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
@@ -40,7 +40,7 @@ function DashboardLayout() {
           <AccountBar displayName={me?.displayName ?? null} />
         </div>
       </header>
-      {/* Pages read the clinician's name with useMe. */}
+      {/* Pages read the administrator's name with useMe. */}
       <Outlet context={me} />
     </div>
   );

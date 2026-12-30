@@ -30,6 +30,8 @@ type SwapsPageProps = {
   keyHighlighted?: boolean;
   topRow?: number;
   arrowOn?: string | null;
+  // Which boxes can be pressed right now; they show a hand pointer.
+  canPress?: (item: number) => boolean;
   onItemPress?: (item: number) => void;
 };
 
@@ -51,7 +53,15 @@ function selectionSquare(item: number) {
   return { x: x - selectionSize / 2, y: y - selectionSize / 2, width: selectionSize, height: selectionSize };
 }
 
-function SwapsPage({ answers = noAnswers, selected = null, keyHighlighted = false, topRow = 1, arrowOn = null, onItemPress }: SwapsPageProps) {
+function SwapsPage({
+  answers = noAnswers,
+  selected = null,
+  keyHighlighted = false,
+  topRow = 1,
+  arrowOn = null,
+  canPress = () => false,
+  onItemPress,
+}: SwapsPageProps) {
   const arrow = arrowOn === null ? null : arrowTo(arrowOn);
 
   function handlePointerDown(event: PointerEvent<SVGRectElement>, item: number) {
@@ -106,7 +116,13 @@ function SwapsPage({ answers = noAnswers, selected = null, keyHighlighted = fals
           {selected !== null && <rect {...selectionSquare(selected)} rx={8} strokeWidth={2.5} className="fill-none stroke-accent" />}
 
           {gridItems.map(({ item }) => (
-            <rect key={item} {...selectionSquare(item)} fill="transparent" onPointerDown={(event) => handlePointerDown(event, item)} />
+            <rect
+              key={item}
+              {...selectionSquare(item)}
+              fill="transparent"
+              className={canPress(item) ? "cursor-pointer" : undefined}
+              onPointerDown={(event) => handlePointerDown(event, item)}
+            />
           ))}
         </g>
       </g>

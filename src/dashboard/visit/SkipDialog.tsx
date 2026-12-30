@@ -1,5 +1,5 @@
 // The window for skipping a step of the running test (ADR-055), such as Trail Making's Skip Part A. The
-// clinician confirms, so a step is never skipped by one click. It's the browser's own modal <dialog>: Esc,
+// administrator confirms, so a step is never skipped by one click. It's the browser's own modal <dialog>: Esc,
 // ✕ or Cancel backs out, and focus goes back to the button that opened it. The caller does the saving.
 
 import { useEffect, useId, useRef, useState, type SubmitEvent } from "react";
@@ -11,11 +11,12 @@ type Props = {
   subtitle: string; // "Trail Making · 1234 · Nov 14, 2026"
   explanation: string; // what happens, from the test's skips
   confirmLabel: string; // "Skip Part A"
+  busyLabel?: string; // shown on the confirm button while saving
   onConfirm: () => Promise<string | null>; // an error to show, or null once saved
   onClosed: () => void;
 };
 
-function SkipDialog({ open, title, subtitle, explanation, confirmLabel, onConfirm, onClosed }: Props) {
+function SkipDialog({ open, title, subtitle, explanation, confirmLabel, busyLabel = "Skipping…", onConfirm, onClosed }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [busy, setBusy] = useState(false);
@@ -78,7 +79,7 @@ function SkipDialog({ open, title, subtitle, explanation, confirmLabel, onConfir
                 Cancel
               </button>
               <button type="submit" disabled={busy} className={buttonClass("primary")}>
-                {busy ? "Skipping…" : confirmLabel}
+                {busy ? busyLabel : confirmLabel}
               </button>
             </div>
           </div>

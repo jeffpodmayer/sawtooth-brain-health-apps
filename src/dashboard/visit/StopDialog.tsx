@@ -1,4 +1,4 @@
-// The window for ending a test or a whole visit (roadmap 9.1, ADR-048). The clinician must choose a reason
+// The window for ending a test or a whole visit (roadmap 9.1, ADR-048). The administrator must choose a reason
 // before the end button works, so a stop is never one click. It's the browser's own modal <dialog>: Esc, ✕ or
 // Cancel backs out, and focus goes back to the button that opened it. The caller does the saving.
 

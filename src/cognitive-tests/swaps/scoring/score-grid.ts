@@ -5,7 +5,7 @@ import { gridItems } from "./form-a.ts";
 import type { RecallScore } from "./score-recall.ts";
 import { timeLimitMs } from "./time-limits.ts";
 
-// What scoring reads from an answer log entry. timeMs counts from the end of "Begin!"
+// What scoring reads from an answer log entry. timeMs counts from the end of "Begin."
 export type LoggedAnswer = {
   timeMs: number;
   item: number;
