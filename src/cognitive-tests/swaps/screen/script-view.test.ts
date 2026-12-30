@@ -66,17 +66,36 @@ it("ends the script's demo with its three numbers filled in", () => {
   expect(end.highlighted).toBe(3);
 });
 
-it("points at the keypad key for each demo number, then pauses, before it fills in (SW6)", () => {
+it("points at the keypad key for each demo number, then presses it, before it fills in (SW6)", () => {
   const actions = sections.demo.filter((line): line is ActionLine => line.type === "action");
-  const fills = actions.flatMap((line, index) => (line.action === "fill" ? [{ fill: line, before: actions.slice(index - 2, index) }] : []));
+  const fills = actions.flatMap((line, index) => (line.action === "fill" ? [{ fill: line, before: actions.slice(index - 4, index) }] : []));
 
   expect(fills).toHaveLength(3);
   for (const { fill, before } of fills) {
+    const key = `pad:${(fill as ActionLine & { value: number }).value}`;
     expect(before).toMatchObject([
-      { action: "arrow", target: `pad:${(fill as ActionLine & { value: number }).value}` },
+      { action: "arrow", target: key },
+      { action: "pause" },
+      { action: "press", target: key },
       { action: "pause" },
     ]);
   }
+});
+
+it("shows a pressed key until the next demo item's box lights up, or input turns on", () => {
+  const press7 = { id: "p", type: "action", action: "press", target: "pad:7" } as ActionLine;
+  const highlight2 = { id: "h", type: "action", action: "highlight", target: "item:2" } as ActionLine;
+  const pressed = applyScriptAction(startView, press7);
+
+  expect(pressed.pressedKey).toBe(7);
+  expect(applyScriptAction(pressed, highlight2).pressedKey).toBeNull();
+  expect(applyScriptAction(pressed, enableInput).pressedKey).toBeNull();
+  expect(applyScriptAction(pressed, { id: "a", type: "action", action: "arrow", target: "pad:all" } as ActionLine).pressedKey).toBeNull();
+});
+
+it("lets go of every pressed key by the end of the demo, so no key looks lit during practice", () => {
+  const actions = sections.demo.filter((line): line is ActionLine => line.type === "action");
+  expect(actions.reduce(applyScriptAction, startView).pressedKey).toBeNull();
 });
 
 it("pauses after each of the demo's first two numbers fills in", () => {

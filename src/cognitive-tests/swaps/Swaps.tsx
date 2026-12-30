@@ -13,7 +13,6 @@ import type { TestProps } from "../../shared/test-module";
 import { checkScript, type ActionLine, type SpokenLine } from "../../shared/test-script";
 import { buildSheet } from "./sheet/build-sheet";
 import { recallOrder } from "./scoring/form-a";
-import { pageSize, visibleArea } from "./screen/form-layout";
 import FinishedButton from "./screen/FinishedButton";
 import NumberPad from "./screen/NumberPad";
 import WaitScreen from "../../shared/screens/WaitScreen";
@@ -50,17 +49,20 @@ type ScreenNote = { width: number; height: number; scale: number };
 const holdBefore = { practice: 1, test: 2, recall: 3 } as const;
 
 // The window's size, and how big the form is drawn in it: pixels per form unit.
+// The form or recall page drawn now: the first svg with a viewBox (the keypad's arrows come later in the page).
 function measureScreen(page: HTMLElement | null): ScreenNote | undefined {
-  const drawn = page?.querySelector("svg")?.getBoundingClientRect();
+  const svg = page?.querySelector<SVGSVGElement>("svg[viewBox]");
+  const drawn = svg?.getBoundingClientRect();
+  const shown = svg?.viewBox.baseVal;
 
-  if (!drawn) {
+  if (!drawn || !shown || shown.width === 0 || shown.height === 0) {
     return undefined;
   }
 
   return {
     width: window.innerWidth,
     height: window.innerHeight,
-    scale: Math.min(drawn.width / pageSize.width, drawn.height / visibleArea.height),
+    scale: Math.min(drawn.width / shown.width, drawn.height / shown.height),
   };
 }
 
@@ -516,35 +518,45 @@ function Swaps({
   return (
     <div ref={pageRef} className="flex h-screen flex-col pb-6">
       {recallView === null ? (
-        <SwapsPage
-          answers={view.answers}
-          selected={view.highlighted ?? view.selected}
-          keyHighlighted={view.allHighlighted}
-          topRow={topRow}
-          arrowOn={padArrow === null ? view.arrowOn : null}
-          canPress={activeStage === "ended" ? () => false : canPressItem}
-          onItemPress={handleItemPress}
-        />
-      ) : (
-        <RecallPage
-          answers={recallView.answers}
-          selected={recallView.selected}
-          allHighlighted={recallView.allHighlighted}
-          pressable={activeStage !== "ended" && recallView.inputOn}
-          onSymbolPress={handleSymbolPress}
-        />
-      )}
-      <div className="flex items-end justify-center gap-12">
-        <NumberPad disabled={activeStage === "ended" || !(recallView ?? view).inputOn} arrowOn={padArrow} onPick={handlePick} />
-        {recallView !== null && (
-          <FinishedButton
-            label={script.screenText.finished}
-            disabled={activeStage === "ended" || !canFinish}
-            arrowOn={recallView.arrowOn === "finished"}
-            onFinish={handleFinish}
+        <>
+          <SwapsPage
+            answers={view.answers}
+            selected={view.highlighted ?? view.selected}
+            keyHighlighted={view.allHighlighted}
+            topRow={topRow}
+            arrowOn={padArrow === null ? view.arrowOn : null}
+            canPress={activeStage === "ended" ? () => false : canPressItem}
+            onItemPress={handleItemPress}
           />
-        )}
-      </div>
+          <NumberPad
+            disabled={activeStage === "ended" || !view.inputOn}
+            arrowOn={padArrow}
+            pressedKey={view.pressedKey}
+            onPick={handlePick}
+          />
+        </>
+      ) : (
+        // Recall: the symbols, the keypad right under them, and Finished under the keypad, together in the middle
+        // of the screen. The gap above Finished leaves room for its arrow (SW8).
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-10 px-4">
+          <RecallPage
+            answers={recallView.answers}
+            selected={recallView.selected}
+            allHighlighted={recallView.allHighlighted}
+            pressable={activeStage !== "ended" && recallView.inputOn}
+            onSymbolPress={handleSymbolPress}
+          />
+          <NumberPad disabled={activeStage === "ended" || !recallView.inputOn} onPick={handlePick} />
+          <div className="mt-14">
+            <FinishedButton
+              label={script.screenText.finished}
+              disabled={activeStage === "ended" || !canFinish}
+              arrowOn={recallView.arrowOn === "finished"}
+              onFinish={handleFinish}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

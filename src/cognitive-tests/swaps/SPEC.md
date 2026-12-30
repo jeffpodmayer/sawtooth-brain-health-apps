@@ -102,7 +102,7 @@ numbers filling in. The exact lines, with IDs, live in `script.json`.
 | SW1 | _(none: the instructions don't cover wrong practice answers)_  | "That's incorrect. **[arrow on the right number in the key]** This number **[arrow on the box]** goes with this symbol." | Practice feedback (S7), built from the demo's own words.      |
 | SW2 | "Write in the numbers that go with each symbol…" (recall form) | "Fill in the numbers that go with each symbol…"                             | Clients click, not write. "Fill in" is the test's own phrase. |
 | SW3 | _(none)_                                                       | "**[arrow on the keypad]** Please click the numbers on the keypad below to fill them in." (practice, after "Now you do the rest of these, in the gray box.") | The administrators asked for directions to use the number pad with the mouse (2026-11-20). |
-| SW6 | "so I would put it here like this." (each demo item)           | "so I would click the corresponding number on the keypad below, like this." **[arrow on that number on the keypad, a short pause]** | Shows the client where to click (Jeff, 2026-12-30).          |
+| SW6 | "so I would put it here like this." (each demo item)           | "so I would click the corresponding number on the keypad below, like this." **[arrow on that number on the keypad, then that key shown pressed]** | Shows the client where to click (Jeff, 2026-12-30).          |
 | SW7 | "Stop here."                                                   | "Please stop after this one."                                               | "Stop here." on its own sounded abrasive (Jeff, 2026-12-30).  |
 | SW8 | _(none: recall is untimed on paper)_                           | "**[arrow on Finished]** When you have completed this task, click the 'Finished' button." and a Finished button, with no time limit | The administrators asked for it (2026-11-20). |
 | SW4 | "Begin!"                                                       | "Begin."                                                                    | The administrators asked for no exclamation marks (2026-11-20). |
@@ -118,15 +118,20 @@ administrators on 2026-11-20, and SW6 and SW7 by Jeff on 2026-12-30. SW8 was ask
 
 Each arrow appears as the words it goes with begin: the number in the key for "This number", the box for "this symbol".
 
-> **[arrow on item 1]** Here is a symbol. **[arrow on the 7 inside the heart in the key]** This number **[arrow on item 1]** goes with this symbol, so I would click the corresponding number on the keypad below, like this. **[arrow on 7 on the keypad, a short pause, then 7 fills in inside item 1]**
+> **[arrow on item 1]** Here is a symbol. **[arrow on the 7 inside the heart in the key]** This number **[arrow on item 1]** goes with this symbol, so I would click the corresponding number on the keypad below, like this. **[arrow on 7 on the keypad; 7 on the keypad is pressed, then 7 fills in inside item 1]**
 
-> **[arrow on item 2]** Here is the next symbol. **[arrow on the 1 inside the triangle in the key]** This number **[arrow on item 2]** goes with this symbol, so I would click the corresponding number on the keypad below, like this. **[arrow on 1 on the keypad, a short pause, then 1 fills in inside item 2]**
+> **[arrow on item 2]** Here is the next symbol. **[arrow on the 1 inside the triangle in the key]** This number **[arrow on item 2]** goes with this symbol, so I would click the corresponding number on the keypad below, like this. **[arrow on 1 on the keypad; 1 on the keypad is pressed, then 1 fills in inside item 2]**
 
-> **[arrow on item 3]** This symbol **[arrow on the 6 inside the flag in the key]** goes with this number, **[arrow on item 3]** so I would click the corresponding number on the keypad below, like this. **[arrow on 6 on the keypad, a short pause, then 6 fills in inside item 3]**
+> **[arrow on item 3]** This symbol **[arrow on the 6 inside the flag in the key]** goes with this number, **[arrow on item 3]** so I would click the corresponding number on the keypad below, like this. **[arrow on 6 on the keypad; 6 on the keypad is pressed, then 6 fills in inside item 3]**
 
 The key row stays highlighted until item 1's box is. Each demo item's box is highlighted while it's being
 talked about. After items 1 and 2 fill in, the demo waits 2 seconds before moving on, so the number is seen
 on its own.
+
+While the demo points at the keypad or presses a key, the whole keypad is drawn at full strength (it still
+can't be clicked). A pressed key turns solid teal and dips briefly, like a button being pushed (still, with reduced motion
+turned on), and stays teal until the next item's box is highlighted. After the third item it lets go 1.5 s later,
+before practice, so no key looks lit while the client is told to use the keypad.
 
 ### Practice
 
@@ -207,7 +212,9 @@ Recall's clock (raw data and the dashboard's counter only) starts when this clip
 - Once all 7 are filled, the selector stays on the symbol just answered, and the number
   pad stays on (decided 2026-11-09).
 - Clicking any symbol selects it, so answers can be changed until Finished.
-- **Finished** sits to the right of the number pad, in the accent color, and turns on once
+- The symbols, the number pad and Finished sit together in the middle of the screen: the pad right
+  under the symbols, and Finished under the pad (decided 2026-12-30).
+- **Finished** sits under the number pad, in the accent color, and turns on once
   all 7 symbols have an answer, so it can't end recall by accident with blanks. Clicking it
   ends recall at once. If the administrator discontinues during recall instead, any symbol
   still empty is scored as wrong.

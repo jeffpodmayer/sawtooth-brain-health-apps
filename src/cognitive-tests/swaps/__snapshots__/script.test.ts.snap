@@ -40,7 +40,7 @@ exports[`script.json matches the approved copy 1`] = `
       "status": "approved",
     },
     {
-      "appText": "so I would click the corresponding number on the keypad below, like this. [arrow on that number on the keypad, a short pause, then the number fills in]",
+      "appText": "so I would click the corresponding number on the keypad below, like this. [arrow on that number on the keypad, then the key is shown pressed, then the number fills in]",
       "basedOn": "Jeff (2026-12-30), following the administrators' request to show clients the keypad: in each of the 3 demo items.",
       "change": "replace",
       "id": "SW6",
@@ -67,7 +67,7 @@ exports[`script.json matches the approved copy 1`] = `
     "Spoken lines are played in order; each line is one audio clip named by its id.",
     "Joining a section's spoken lines with single spaces gives the source wording, minus the adaptations listed below.",
     "An arrow replaces the previous arrow. A highlight stays until the next highlight or until input is enabled.",
-    "Targets: finished is the Finished button on the recall screen; item:N is grid item N (1-81, left to right, top to bottom); pad:N is number N on the keypad below the form and pad:all the whole keypad; key:<symbol> is the number inside that symbol in the key; recall:<symbol> is a recall symbol; key:correct and item:current follow the selected box (the right number in the key, and the box itself); key:all is the whole key row; recall:all is all the recall symbols.",
+    "Targets: finished is the Finished button on the recall screen; item:N is grid item N (1-81, left to right, top to bottom); pad:N is number N on the keypad below the form and pad:all the whole keypad; key:<symbol> is the number inside that symbol in the key; recall:<symbol> is a recall symbol; key:correct and item:current follow the selected box (the right number in the key, and the box itself); key:all is the whole key row; recall:all is all the recall symbols. press shows a keypad key pressed (pad:N) until the next arrow, highlight or release.",
     "The recall form's final colon is spoken as a full stop (punctuation only).",
   ],
   "screenText": {
@@ -126,7 +126,19 @@ exports[`script.json matches the approved copy 1`] = `
       {
         "action": "pause",
         "id": "de-06b",
-        "ms": 1000,
+        "ms": 800,
+        "type": "action",
+      },
+      {
+        "action": "press",
+        "id": "de-06b1",
+        "target": "pad:7",
+        "type": "action",
+      },
+      {
+        "action": "pause",
+        "id": "de-06b2",
+        "ms": 400,
         "type": "action",
       },
       {
@@ -192,7 +204,19 @@ exports[`script.json matches the approved copy 1`] = `
       {
         "action": "pause",
         "id": "de-13b",
-        "ms": 1000,
+        "ms": 800,
+        "type": "action",
+      },
+      {
+        "action": "press",
+        "id": "de-13b1",
+        "target": "pad:1",
+        "type": "action",
+      },
+      {
+        "action": "pause",
+        "id": "de-13b2",
+        "ms": 400,
         "type": "action",
       },
       {
@@ -258,7 +282,19 @@ exports[`script.json matches the approved copy 1`] = `
       {
         "action": "pause",
         "id": "de-20b",
-        "ms": 1000,
+        "ms": 800,
+        "type": "action",
+      },
+      {
+        "action": "press",
+        "id": "de-20b1",
+        "target": "pad:6",
+        "type": "action",
+      },
+      {
+        "action": "pause",
+        "id": "de-20b2",
+        "ms": 400,
         "type": "action",
       },
       {
@@ -267,6 +303,17 @@ exports[`script.json matches the approved copy 1`] = `
         "target": "item:3",
         "type": "action",
         "value": 6,
+      },
+      {
+        "action": "pause",
+        "id": "de-22",
+        "ms": 1500,
+        "type": "action",
+      },
+      {
+        "action": "release",
+        "id": "de-23",
+        "type": "action",
       },
     ],
     "intro": [

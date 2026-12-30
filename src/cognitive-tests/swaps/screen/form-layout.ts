@@ -52,6 +52,10 @@ export const recallSelectionSize = 84;
 
 const recall = { firstX: 110, y: 400, spacing: 105 };
 
+// The part of the page the recall screen shows: just the row of symbols and their outlines, so the keypad and
+// Finished can sit right under them.
+export const recallArea = { y: recall.y - 75, height: 150 } as const;
+
 // place counts along the recall row from 1, in recall-form order.
 export function recallPosition(place: number): Point {
   return { x: recall.firstX + (place - 1) * recall.spacing, y: recall.y };

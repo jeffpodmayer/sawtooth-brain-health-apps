@@ -11,11 +11,21 @@ type NumberPadProps = {
   disabled?: boolean;
   // A key number, or "all" for the whole pad.
   arrowOn?: string | null;
+  // A key the demo shows being pressed (SW6): solid teal, at full strength even while the pad is off.
+  pressedKey?: number | null;
   onPick: (number: number) => void;
 };
 
-function NumberPad({ disabled = false, arrowOn = null, onPick }: NumberPadProps) {
+const keyBase = "h-16 w-20 cursor-pointer rounded-xl border-2 border-accent text-3xl font-bold disabled:cursor-default";
+const keyUp = `${keyBase} bg-white text-accent`;
+const keyDown = `${keyBase} bg-accent text-white animate-key-press motion-reduce:animate-none`;
+
+function NumberPad({ disabled = false, arrowOn = null, pressedKey = null, onPick }: NumberPadProps) {
   const arrowKey = arrowOn === "all" ? 4 : arrowOn === null ? null : Number(arrowOn);
+  // While the script shows the pad (an arrow on it, or a key pressed), it's drawn at full strength, so the
+  // example click looks like a real one. Otherwise an off pad is faded. It still can't be clicked until it's on.
+  const shown = arrowOn !== null || pressedKey !== null;
+  const keyIdle = shown ? keyUp : `${keyUp} disabled:opacity-50`;
 
   function handlePointerDown(event: PointerEvent<HTMLButtonElement>, number: number) {
     // On a Mac, Ctrl + click is a right-click. Browsers can still send pointer events to a disabled button.
@@ -36,7 +46,7 @@ function NumberPad({ disabled = false, arrowOn = null, onPick }: NumberPadProps)
             tabIndex={-1}
             disabled={disabled}
             onPointerDown={(event) => handlePointerDown(event, number)}
-            className="h-16 w-20 cursor-pointer rounded-xl border-2 border-accent bg-white text-3xl font-bold text-accent disabled:cursor-default disabled:opacity-50"
+            className={number === pressedKey ? keyDown : keyIdle}
           >
             {number}
           </button>

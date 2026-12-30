@@ -1,9 +1,9 @@
 // Draws the SWAPS recall screen: the 7 symbols in recall-form order, with no key and no grid.
-// It shows the same area of the page as SwapsPage, so the number pad stays where it was.
+// Only the row of symbols is drawn, so the number pad and Finished sit right under it.
 
 import type { PointerEvent } from "react";
 import { recallOrder } from "../scoring/form-a";
-import { pageSize, recallPosition, recallSelectionSize, recallSymbolSize, visibleArea } from "./form-layout";
+import { pageSize, recallArea, recallPosition, recallSelectionSize, recallSymbolSize } from "./form-layout";
 import type { Answers } from "./selection";
 import SymbolShape from "./SymbolShape";
 
@@ -38,7 +38,10 @@ function RecallPage({ answers, selected, allHighlighted = false, pressable = fal
   }
 
   return (
-    <svg viewBox={`0 ${visibleArea.y} ${pageSize.width} ${visibleArea.height}`} className="block min-h-0 w-full flex-1 fill-ink select-none">
+    <svg
+      viewBox={`0 ${recallArea.y} ${pageSize.width} ${recallArea.height}`}
+      className="block w-full max-w-4xl fill-ink select-none"
+    >
       {/* The tint sits under the symbols, so they stay crisp; the outline goes on top. */}
       {outlined.map((place) => (
         <rect key={place} {...selectionSquare(place)} rx={8} className="fill-accent/20" />

@@ -11,12 +11,22 @@ export type ScriptView = {
   selected: number | null;
   answers: Answers;
   inputOn: boolean;
+  // The keypad key the demo shows being pressed (SW6), until the next arrow, highlight or release.
+  pressedKey: number | null;
 };
 
 // In this test's script.json, these actions also name a target, and a fill names its number.
 type ViewAction = ActionLine & { target: string; value: number };
 
-export const startView: ScriptView = { arrowOn: null, highlighted: null, allHighlighted: false, selected: null, answers: new Map(), inputOn: false };
+export const startView: ScriptView = {
+  arrowOn: null,
+  highlighted: null,
+  allHighlighted: false,
+  selected: null,
+  answers: new Map(),
+  inputOn: false,
+  pressedKey: null,
+};
 
 // item:N is grid item N. recall:<symbol> is that symbol's place on the recall form, from 1.
 function itemNumber(target: string): number {
@@ -37,14 +47,20 @@ function arrowTarget(view: ScriptView, target: string): string {
 export function applyScriptAction(view: ScriptView, line: ActionLine): ScriptView {
   const { action, target, value } = line as ViewAction;
 
-  if (action === "arrow") return { ...view, arrowOn: arrowTarget(view, target) };
+  if (action === "arrow") return { ...view, arrowOn: arrowTarget(view, target), pressedKey: null };
+  if (action === "release") return { ...view, pressedKey: null };
   // key:all and recall:all light up the whole key row or every recall symbol; one box ends that.
   if (action === "highlight") {
-    return target.endsWith(":all") ? { ...view, allHighlighted: true } : { ...view, highlighted: itemNumber(target), allHighlighted: false };
+    return target.endsWith(":all")
+      ? { ...view, allHighlighted: true, pressedKey: null }
+      : { ...view, highlighted: itemNumber(target), allHighlighted: false, pressedKey: null };
   }
+  if (action === "press") return { ...view, pressedKey: Number(target.slice("pad:".length)) };
   if (action === "fill") return { ...view, answers: new Map(view.answers).set(itemNumber(target), value) };
   if (action === "select") return { ...view, selected: target === "current" ? view.selected : itemNumber(target) };
-  if (action === "enableInput") return { ...view, arrowOn: null, highlighted: null, allHighlighted: false, inputOn: true };
+  if (action === "enableInput") {
+    return { ...view, arrowOn: null, highlighted: null, allHighlighted: false, inputOn: true, pressedKey: null };
+  }
 
   if (action === "clear" && view.selected !== null) {
     const answers = new Map(view.answers);

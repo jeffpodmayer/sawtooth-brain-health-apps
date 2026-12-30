@@ -56,6 +56,18 @@
     }
   }
 
+  /* A SWAPS keypad key pressed in the demo (SW6): it dips like a button being pushed. Off with reduced motion. */
+  --animate-key-press: key-press 0.35s ease-out;
+  @keyframes key-press {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    40% {
+      transform: scale(0.9);
+    }
+  }
+
   /* Three dots fading in turn after "Ending" (roadmap 9.1). */
   --animate-loading-dot: loading-dot 1.4s ease-in-out infinite;
   @keyframes loading-dot {
